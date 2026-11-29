@@ -1019,11 +1019,4 @@ st.session_state.answers = {}
 st.session_state.step = 1
 st.rerun()
 
-### Étapes rapides :
-1. Cliquez dans l'éditeur GitHub (`Ctrl + A` puis `Suppr`), collez ce code, et cliquez sur **`Commit changes...`** → **`Commit changes`**.
-2. Cliquez sur l'onglet **`Streamlit`** tout en haut à gauche : votre application va se charger automatiquement !
 
-<FollowUp>
-Dites-moi dès que votre écran d'accueil apparaît sur **`orientation-st-ummto.streamlit.app`** !
-</FollowUp>
-<ActionUnit query="Streamlit Cloud auto reload github commit" placement="bottom" 
