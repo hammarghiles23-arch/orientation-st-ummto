@@ -133,7 +133,7 @@ SPECIALITES_UMMTO = {
         "l2_s3": [("Anatomie et physiologie", 3, "3h00"), ("Électronique fondamentale 1", 2, "4h30"), ("Mathématiques 3", 3, "3h00"), ("Chimie et biochimie", 2, "3h00")],
         "l2_s4": [("Physique des rayonnements", 3, "3h00"), ("Capteurs biomédicaux", 3, "4h30"), ("Logique combinatoire", 2, "3h00"), ("Biomatériaux", 2, "3h00")],
         "l3_s5": [("Instrumentation biomédicale", 3, "4h30"), ("Imagerie médicale (IRM/Radio)", 3, "3h00"), ("Signaux biomédicaux", 2, "3h00")],
-Utilisez le code avec précaution.
+
 "l3_s6": [("Maintenance hospitalière", 3, "3h00"), ("Biomécanique", 2, "3h00"), ("Projet de fin de cycle", 4, "Encadré")],
 "masters": "• Master Instrumentation Biomédicale (FGEI)\n• Master Imagerie Médicale",
 "stages_tizi": "• CHU Nedir Mohamed Tizi-Ouzou\n• Novo Nordisk (Oued Aissi)",
