@@ -1,1359 +1,1021 @@
-"""Main TUI application for JLCImport."""
+import streamlit as st
+
+st.set_page_config(page_title="Orientation ST - UMMTO", page_icon="🎓", layout="centered")
+
+st.markdown("""
+<style>
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+    background-color: #F7F5EE !important;
+    color: #0F0F0F !important;
+}
+h1, h2, h3, h4, p, span, label, div, .stMarkdown {
+    color: #0F0F0F !important;
+}
+.stButton > button, [data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #EFECE3 !important;
+    color: #0F0F0F !important;
+    border: 1.5px solid #9E9B90 !important;
+    border-radius: 6px !important;
+    font-weight: 700 !important;
+}
+.stButton > button:hover {
+    background-color: #E4E0D3 !important;
+    border-color: #0F0F0F !important;
+}
+.badge-todo {
+    background-color: #EFECE3; border: 1.5px solid #9E9B90; border-left: 6px solid #D97706;
+    padding: 10px 14px; border-radius: 6px; color: #0F0F0F !important; font-weight: 700; margin-bottom: 8px;
+}
+.badge-done {
+    background-color: #EFECE3; border: 1.5px solid #9E9B90; border-left: 6px solid #15803D;
+    padding: 10px 14px; border-radius: 6px; color: #0F0F0F !important; font-weight: 700; margin-bottom: 8px;
+}
+</style>
+""", unsafe_allow_html=True)
+
+RESIDENCES_UMMTO = {
+    "Tamda (Homme / Femme)": {"bastos_km": 11.0, "tamda_km": 0.0, "bastos_min": 30, "tamda_min": 0},
+    "Bastos (Femme uniquement)": {"bastos_km": 0.0, "tamda_km": 11.0, "bastos_min": 0, "tamda_min": 30},
+    "Hasnaoua (Homme / Femme)": {"bastos_km": 0.8, "tamda_km": 11.5, "bastos_min": 8, "tamda_min": 32},
+    "Rehahlia (Homme / Femme)": {"bastos_km": 1.5, "tamda_km": 12.0, "bastos_min": 10, "tamda_min": 35},
+    "M'Douha (Femme uniquement)": {"bastos_km": 2.5, "tamda_km": 13.0, "bastos_min": 15, "tamda_min": 38},
+    "Boukhalfa (Homme uniquement)": {"bastos_km": 4.0, "tamda_km": 14.5, "bastos_min": 20, "tamda_min": 45},
+    "Oued Aissi (Homme / Femme)": {"bastos_km": 6.5, "tamda_km": 5.5, "bastos_min": 20, "tamda_min": 15},
+}
+
+COMMUNES_TIZI = {
+    "Tizi Ouzou": (0, 20), "Ouaguenoun": (40, 10), "Draa Ben Khedda": (40, 60),
+    "Beni Aissi": (40, 55), "Tirmitine": (40, 60), "Tizi Rached": (45, 25),
+    "Beni Zmenzer": (45, 65), "Irdjen": (45, 50), "Sidi Namane": (45, 65),
+    "Tadmait": (45, 65), "Ait Aissa Mimoun": (50, 25), "Boudjima": (50, 30),
+    "Makouda": (50, 45), "Beni Douala": (50, 65), "Maatkas": (50, 70),
+    "Souk El Thenine": (50, 70), "Freha": (55, 25), "Larbaa Nath Irathen": (55, 65),
+    "Timizart": (60, 30), "Mekla": (60, 35), "Ait Mahmoud": (60, 75),
+    "Ait Oumalou": (60, 70), "Ait Yahia Moussa": (60, 80), "Azazga": (65, 35),
+    "Aghribs": (65, 40), "Mizrana": (65, 60), "Ait Aggouacha": (65, 75),
+    "Ouadhia": (65, 85), "Tizi N'Tleta": (65, 85), "Ait Khellili": (70, 45),
+    "Ain Zaouia": (70, 90), "Beni Yenni": (70, 90), "Draa El Mizan": (70, 90),
+    "Tizi Gheniff": (70, 90), "Souamaa": (75, 45), "Agouni Gueghrane": (75, 95),
+    "Ait Bouaddou": (75, 95), "Ait Toudert": (75, 95), "Boghni": (75, 95),
+    "Frikat": (75, 95), "Mechtras": (75, 95), "M'Kira": (75, 95),
+    "Yakouren": (80, 50), "Iflissen": (80, 75), "Ait Boumahdi": (80, 100),
+    "Assi Youcef": (80, 100), "Bounouh": (80, 100), "Ouacif": (80, 100),
+    "Ifigha": (85, 55), "Tigzirt": (85, 80), "Abi Youcef": (85, 105),
+    "Ain El Hammam": (85, 105), "Ait Yahia": (85, 105), "Yatafen": (85, 105),
+    "Akerrou": (90, 75), "Bouzeguene": (95, 65), "Akbil": (95, 115),
+    "Iboudraren": (95, 115), "Imsouhel": (95, 115), "Idjeur": (100, 70),
+    "Illoula Oumalou": (100, 70), "Azeffoun": (100, 85), "Iferhounene": (100, 120),
+    "Ath Zikki": (110, 80), "Illilten": (110, 130), "Ait Chafaa": (115, 100),
+    "Zekri": (120, 90),
+}
+
+def fmt_duree(minutes):
+    if minutes == 0:
+        return "0 min (Sur place)"
+    if minutes < 60:
+        return f"~{minutes} min"
+    h = minutes // 60
+    m = minutes % 60
+    return f"~{h} h {m:02d}"
+
+SPECIALITES_UMMTO = {
+    "Automatique": {
+        "faculte": "FGEI", "seuil": 10.41, "campus": "Bastos",
+        "campus_detail": "📍 Campus Bastos (Hasnaoua 2)",
+        "matieres": ("Maths", "Informatique"), "bac_favori": "Mathématiques",
+        "modules_piliers": ["Systèmes asservis et régulation", "Automates Programmables Industriels (API) et Robotique"],
+        "logiciels_list": ["MATLAB / Simulink", "TIA Portal (Siemens)", "LabVIEW", "Proteus / KiCad", "Python"],
+        "stages_faits_compatibles": ["Programmation informatique (Python, C, C++, MATLAB)", "Électronique / diagnostic de cartes électroniques / Arduino / Robotique"],
+        "stages_compatibles": ["Automatisme industriel, programmation d'automates (API) & robotique", "Diagnostic et réparation des cartes électroniques & systèmes embarqués"],
+        "domaines": ["Robotique, capteurs et automatisation industrielle", "Programmation, informatique industrielle et simulation numérique"],
+        "hobbies": ["💻 Jeux vidéo, codage, robotique & montages Arduino"],
+        "env": ["En usine / Site industriel (Production, maintenance, automatisation)", "Sur ordinateur / Bureau d'études (Conception 3D, simulation, programmation)"],
+        "l2_s3": [("Mathématiques 3", 3, "3h00"), ("Électronique fondamentale 1", 2, "4h30"), ("Électrotechnique fondamentale 1", 2, "4h30"), ("Informatique 3", 2, "3h00")],
+        "l2_s4": [("Logique combinatoire et séquentielle", 3, "4h30"), ("Théorie du signal", 3, "3h00"), ("Mesures électriques et capteurs", 2, "4h30"), ("Méthodes numériques", 2, "3h00")],
+        "l3_s5": [("Systèmes asservis linéaires", 3, "4h30"), ("Automates Programmables Industriels (API)", 3, "4h30"), ("Capteurs et instrumentation", 2, "3h00")],
+        "l3_s6": [("Systèmes échantillonnés", 3, "4h30"), ("Robotique industrielle", 3, "3h00"), ("Projet de fin de cycle", 4, "Encadré")],
+        "masters": "• **Master Automatique et Systèmes** (FGEI)\n• **Master Informatique Industrielle et Robotique**\n• **Master Automatique et Informatique Industrielle**",
+        "stages_tizi": "• **Usine Mahindra / SAIDA (Oued Aissi)**\n• **Novo Nordisk (Oued Aissi)**",
+        "clubs_ummto": "• **GeekTronic Club** & **Club Scientifique d'Informatique (CSI)**",
+        "logiciels": "MATLAB/Simulink, TIA Portal, LabVIEW, Proteus",
+    },
+    "Télécommunications": {
+        "faculte": "FGEI", "seuil": 10.23, "campus": "Bastos",
+        "campus_detail": "📍 Campus Bastos (Hasnaoua 2)",
+        "matieres": ("Maths", "Informatique"), "bac_favori": "Mathématiques",
+        "modules_piliers": ["Théorie du signal et communications numériques", "Antennes, hyperfréquences et fibre optique"],
+        "logiciels_list": ["MATLAB / Simulink", "Cisco Packet Tracer / GNS3", "CST Studio", "Python"],
+        "stages_faits_compatibles": ["Réseaux informatiques / fibre optique / télécoms / réparation PC", "Programmation informatique (Python, C, C++, MATLAB)"],
+        "stages_compatibles": ["Réseaux informatiques, fibre optique & télécommunications", "Diagnostic et réparation des cartes électroniques & systèmes embarqués"],
+        "domaines": ["Électronique embarquée, réseaux et télécommunications", "Programmation, informatique industrielle et simulation numérique"],
+        "hobbies": ["💻 Jeux vidéo, codage, robotique & montages Arduino"],
+        "env": ["Sur ordinateur / Bureau d'études (Conception 3D, simulation, programmation)", "Sur le terrain / Chantier (Suivi de travaux, installations électriques/solaires, barrages)"],
+        "l2_s3": [("Mathématiques 3", 3, "3h00"), ("Électronique fondamentale 1", 2, "4h30"), ("Probabilités et statistiques", 2, "3h00"), ("Informatique 3", 2, "3h00")],
+        "l2_s4": [("Théorie du signal", 3, "3h00"), ("Ondes électromagnétiques", 3, "3h00"), ("Lignes de transmission", 2, "3h00"), ("Réseaux informatiques", 2, "3h00")],
+        "l3_s5": [("Communications analogiques et numériques", 3, "4h30"), ("Antennes et hyperfréquences", 3, "4h30"), ("Théorie de l'information", 2, "3h00")],
+        "l3_s6": [("Communications optiques (Fibre)", 3, "3h00"), ("Réseaux mobiles (4G/5G)", 3, "3h00"), ("Projet de fin de cycle", 4, "Encadré")],
+        "masters": "• **Master Télécommunications et Réseaux** (FGEI)\n• **Master Systèmes de Télécommunications** (FGEI)",
+        "stages_tizi": "• **Algérie Télécom Tizi-Ouzou**\n• **Mobilis / Djezzy / Ooredoo**",
+        "clubs_ummto": "• **Club Scientifique des Télécommunications (CST)**",
+        "logiciels": "MATLAB, Cisco Packet Tracer, CST Studio, GNS3",
+    },
+    "Génie Biomédical": {
+        "faculte": "FGEI", "seuil": 9.96, "campus": "Tamda",
+        "campus_detail": "📍 Pôle Universitaire de Tamda",
+        "matieres": ("Physique", "Chimie"), "bac_favori": "Sciences Expérimentales",
+        "modules_piliers": ["Instrumentation et imagerie biomédicale", "Électronique analogique et numérique"],
+        "logiciels_list": ["MATLAB / Simulink", "LabVIEW", "Proteus / KiCad", "ImageJ / OriginPro"],
+        "stages_faits_compatibles": ["Électronique / diagnostic de cartes électroniques / Arduino / Robotique", "Laboratoire de chimie / analyse de l'eau / pharmacie / agroalimentaire"],
+        "stages_compatibles": ["Diagnostic et réparation des cartes électroniques & systèmes embarqués", "Laboratoire de génie chimique, pharmacie & contrôle qualité industriel"],
+        "domaines": ["Technologies médicales, imagerie et santé (Biomédical)"],
+        "hobbies": ["🔬 Expériences scientifiques, biologie, santé & chimie"],
+        "env": ["En laboratoire / Centre de recherche (Analyses, essais, R&D)"],
+        "l2_s3": [("Anatomie et physiologie", 3, "3h00"), ("Électronique fondamentale 1", 2, "4h30"), ("Mathématiques 3", 3, "3h00"), ("Chimie et biochimie", 2, "3h00")],
+        "l2_s4": [("Physique des rayonnements", 3, "3h00"), ("Capteurs biomédicaux", 3, "4h30"), ("Logique combinatoire", 2, "3h00"), ("Biomatériaux", 2, "3h00")],
+        "l3_s5": [("Instrumentation biomédicale", 3, "4h30"), ("Imagerie médicale (IRM/Radio)", 3, "3h00"), ("Signaux biomédicaux", 2, "3h00")],
+
+"l3_s6": [("Maintenance hospitalière", 3, "3h00"), ("Biomécanique", 2, "3h00"), ("Projet de fin de cycle", 4, "Encadré")],
+"masters": "• Master Instrumentation Biomédicale (FGEI)\n• Master Imagerie Médicale",
+"stages_tizi": "• CHU Nedir Mohamed Tizi-Ouzou\n• Novo Nordisk (Oued Aissi)",
+"clubs_ummto": "• Club Scientifique d'Électronique (CSE)",
+"logiciels": "MATLAB, LabVIEW, Proteus, ImageJ",
+},
+"Électronique": {
+"faculte": "FGEI", "seuil": 9.86, "campus": "Bastos",
+"campus_detail": "📍 Campus Bastos (Hasnaoua 2)",
+"matieres": ("Physique", "Informatique"), "bac_favori": "Technique Mathématique — Génie Électrique",
+"modules_piliers": ["Électronique analogique et numérique", "Microcontrôleurs et systèmes embarqués"],
+"logiciels_list": ["Proteus / KiCad", "Arduino / STM32 IDE", "MATLAB / Simulink", "LabVIEW"],
+"stages_faits_compatibles": ["Électronique / diagnostic de cartes électroniques / Arduino / Robotique", "Programmation informatique (Python, C, C++, MATLAB)"],
+"stages_compatibles": ["Diagnostic et réparation des cartes électroniques & systèmes embarqués", "Automatisme industriel, programmation d'automates (API) & robotique"],
+"domaines": ["Électronique embarquée, réseaux et télécommunications", "Programmation, informatique industrielle et simulation numérique"],
+"hobbies": ["💻 Jeux vidéo, codage, robotique & montages Arduino", "🔧 Bricolage, réparation d'appareils, mécanique auto/moto"],
+"env": ["En laboratoire / Centre de recherche (Analyses, essais, R&D)", "Sur ordinateur / Bureau d'études (Conception 3D, simulation, programmation)"],
+"l2_s3": [("Électronique fondamentale 1", 3, "4h30"), ("Mathématiques 3", 3, "3h00"), ("Ondes et vibrations", 2, "4h30"), ("Informatique 3", 2, "3h00")],
+"l2_s4": [("Électronique fondamentale 2", 3, "4h30"), ("Logique combinatoire", 3, "4h30"), ("Physique des semi-conducteurs", 2, "3h00"), ("Mesures électroniques", 2, "4h30")],
+"l3_s5": [("Microprocesseurs et microcontrôleurs", 3, "4h30"), ("Fonctions de l'électronique", 3, "4h30"), ("Traitement numérique du signal", 2, "3h00")],
+"l3_s6": [("Systèmes embarqués et FPGA", 3, "4h30"), ("Conception PCB", 2, "3h00"), ("Projet de fin de cycle", 4, "Encadré")],
+"masters": "• Master Systèmes Embarqués (FGEI)\n• Master Microélectronique (FGEI)",
+"stages_tizi": "• Ateliers diagnostic électronique auto (Oued Aissi)\n• CHU Nedir Mohamed",
+"clubs_ummto": "• Club Scientifique d'Électronique (CSE) & GeekTronic",
+"logiciels": "Proteus, Arduino/STM32, KiCad",
+},
+"Électromécanique": {
+"faculte": "FGC", "seuil": 9.45, "campus": "Tamda",
+"campus_detail": "📍 Pôle de Tamda (Cours & TD) • TP à Oued Aissi & Bastos",
+"matieres": ("Physique", "Maths"), "bac_favori": "Technique Mathématique — Génie Mécanique",
+"modules_piliers": ["Électrotechnique et machines électriques", "Éléments de machines et maintenance industrielle", "Automates Programmables Industriels (API) et Robotique"],
+"logiciels_list": ["SolidWorks / CATIA", "TIA Portal (Siemens)", "MATLAB / Simulink", "Python", "AutoCAD"],
+"stages_faits_compatibles": ["Atelier mécanique / maintenance auto / soudure / CAO (SolidWorks)", "Électricité bâtiment / installation panneaux solaires / froid & climatisation", "Usine de production / gestion de stock / contrôle qualité"],
+"stages_compatibles": ["Électricité industrielle & haute tension", "Maintenance mécanique, moteurs thermiques & assemblage automobile", "Automatisme industriel, programmation d'automates (API) & robotique"],
+"domaines": ["Machines, moteurs, thermique et énergie", "Électricité, réseaux haute tension et énergies renouvelables", "Robotique, capteurs et automatisation industrielle"],
+"hobbies": ["🔧 Bricolage, réparation d'appareils, mécanique auto/moto", "⚡ Installations électriques, panneaux solaires & domotique"],
+"env": ["En usine / Site industriel (Production, maintenance, automatisation)"],
+"l2_s3": [("Analyse 3", 3, "3h00"), ("Ondes et vibrations (OV)", 2, "4h30"), ("Électronique fondamentale 1 (ELN1)", 2, "4h30"), ("Électrotechnique fondamentale 1 (ETH1)", 2, "4h30"), ("Probabilités et statistiques", 2, "3h00"), ("Programmation Python", 2, "2h15"), ("EAGE", 1, "1h30"), ("Énergie et environnement", 1, "1h30")],
+"l2_s4": [("Résistance des matériaux (RDM)", 3, "3h00"), ("Hydraulique et pneumatique", 2, "4h30"), ("Mesures électriques", 2, "4h30"), ("Logique combinatoire", 2, "4h30"), ("Méthodes numériques", 2, "3h00"), ("Dessin technique", 2, "3h00"), ("Sécurité électrique", 1, "3h00")],
+"l3_s5": [("Éléments de machines (EDM)", 3, "4h30"), ("Électronique fondamentale 2 (ELN2)", 3, "4h30"), ("Électrotechnique fondamentale 2 (ETH2)", 3, "4h30"), ("Organisation de la maintenance (OMM)", 2, "3h00"), ("GMAO", 2, "3h00"), ("Métrologie et DAO", 2, "TP Oued Aissi"), ("Capteurs", 1, "1h30"), ("Transferts thermiques", 1, "1h30"), ("EDD", 1, "1h30")],
+"l3_s6": [("Automates Programmables (API)", 3, "4h30"), ("Diagnostic et fiabilité", 3, "3h00"), ("Commandes des machines", 2, "4h30"), ("Projet de fin de cycle", 4, "Encadré")],
+"masters": "• Master Maintenance Industrielle (FGC)\n• Master Mécatronique (FGC)",
+"stages_tizi": "• Usine Mahindra / SAIDA (Oued Aissi)\n• ENIEM (Oued Aissi)\n• Electro-Industries (Azazga)",
+"clubs_ummto": "• Mecavision UMMTO & GeekTronic Club",
+"logiciels": "SolidWorks, TIA Portal, MATLAB/Simulink, Python, AutoCAD",
+},
+"Électrotechnique": {
+"faculte": "FGEI", "seuil": 9.40, "campus": "Bastos",
+"campus_detail": "📍 Campus Bastos (Hasnaoua 2)",
+"matieres": ("Physique", "Maths"), "bac_favori": "Technique Mathématique — Génie Électrique",
+"modules_piliers": ["Électrotechnique et machines électriques", "Production et réseaux électriques"],
+"logiciels_list": ["MATLAB / Simulink", "PVsyst / ETAP", "AutoCAD"],
+"stages_faits_compatibles": ["Électricité bâtiment / installation panneaux solaires / froid & climatisation"],
+"stages_compatibles": ["Électricité industrielle & haute tension", "Électricité bâtiment & installations solaires photovoltaïques"],
+"domaines": ["Électricité, réseaux haute tension et énergies renouvelables"],
+"hobbies": ["⚡ Installations électriques, panneaux solaires & domotique"],
+"env": ["En usine / Site industriel (Production, maintenance, automatisation)", "Sur le terrain / Chantier (Suivi de travaux, installations électriques/solaires, barrages)"],
+"l2_s3": [("Électrotechnique fondamentale 1", 3, "4h30"), ("Électronique fondamentale 1", 2, "4h30"), ("Ondes et vibrations", 2, "4h30"), ("Mathématiques 3", 3, "3h00"), ("Informatique 3", 2, "3h00")],
+"l2_s4": [("Électrotechnique fondamentale 2", 3, "4h30"), ("Électronique de puissance 1", 3, "4h30"), ("Mesures électriques", 2, "4h30"), ("Champs électromagnétiques", 2, "3h00")],
+"l3_s5": [("Machines électriques", 3, "4h30"), ("Production et transport d'énergie", 3, "3h00"), ("Électronique de puissance 2", 2, "4h30")],
+"l3_s6": [("Réseaux électriques et protection", 3, "4h30"), ("Installations photovoltaïques", 3, "3h00"), ("Projet de fin de cycle", 4, "Encadré")],
+"masters": "• Master Énergies Renouvelables en Électrotechnique (FGEI)\n• Master Réseaux Électriques (FGEI)",
+"stages_tizi": "• Sonelgaz Tizi-Ouzou\n• Electro-Industries (Azazga)",
+"clubs_ummto": "• GeekTronic Club & AFE",
+"logiciels": "MATLAB/Simulink, PVsyst, AutoCAD, ETAP",
+},
+"Génie Mécanique — Construction Mécanique": {
+"faculte": "FGC", "seuil": 8.20, "campus": "Bastos",
+"campus_detail": "📍 Campus Bastos (Halls E & C) • Ateliers Oued Aissi",
+"matieres": ("Physique", "Maths"), "bac_favori": "Technique Mathématique — Génie Mécanique",
+"modules_piliers": ["Résistance des matériaux (RDM)", "Conception et fabrication assistées par ordinateur (CAO / CFAO)"],
+"logiciels_list": ["SolidWorks / CATIA", "ANSYS (Mechanical / Fluent)", "AutoCAD"],
+"stages_faits_compatibles": ["Atelier mécanique / maintenance auto / soudure / CAO (SolidWorks)", "Usine de production / gestion de stock / contrôle qualité"],
+"stages_compatibles": ["Conception mécanique (CAO/SolidWorks) & fabrication mécanique", "Maintenance mécanique, moteurs thermiques & assemblage automobile"],
+"domaines": ["Machines, moteurs, thermique et énergie"],
+"hobbies": ["🎨 Dessin, architecture, maquettes & design 3D", "🔧 Bricolage, réparation d'appareils, mécanique auto/moto"],
+"env": ["Sur ordinateur / Bureau d'études (Conception 3D, simulation, programmation)", "En usine / Site industriel (Production, maintenance, automatisation)"],
+"l2_s3": [("Résistance des matériaux 1", 3, "3h00"), ("Mécanique rationnelle", 3, "3h00"), ("Mathématiques 3", 3, "3h00"), ("Dessin industriel & CAO", 2, "3h00")],
+"l2_s4": [("Résistance des matériaux (RDM)", 3, "4h30"), ("Méthodes numériques", 3, "4h30"), ("Mathématiques 4", 3, "3h00"), ("Thermodynamique 2", 2, "3h00"), ("Fabrication mécanique", 2, "3h00"), ("Science des matériaux", 1, "1h30"), ("Électricité industrielle", 1, "1h30"), ("DAO", 1, "1h30"), ("TEC", 1, "1h30")],
+"l3_s5": [("Construction mécanique 1", 3, "4h30"), ("Vibrations mécaniques", 3, "3h00"), ("Milieux continus", 2, "3h00"), ("CFAO", 2, "3h00")],
+"l3_s6": [("Construction mécanique (CM)", 3, "4h30"), ("Transferts thermiques", 3, "4h30"), ("Dynamique des structures", 2, "3h00"), ("Moteurs à combustion interne", 2, "3h00"), ("Théorie des mécanismes", 2, "3h00"), ("PFC", 4, "3h00"), ("SHP", 1, "1h30"), ("Matériaux non métalliques", 1, "1h30"), ("EME", 1, "1h30")],
+"masters": "• Master Construction Mécanique (CM) (FGC)\n• Master Fabrication Mécanique et Productique (FMP) (FGC)",
+"stages_tizi": "• Usine Mahindra / SAIDA (Oued Aissi)\n• ENIEM (Oued Aissi)\n• Electro-Industries (Azazga)",
+"clubs_ummto": "• Mecavision UMMTO & AFE",
+"logiciels": "SolidWorks, CATIA, ANSYS Mechanical, AutoCAD",
+},
+"Génie Mécanique — Énergétique": {
+"faculte": "FGC", "seuil": 8.01, "campus": "Bastos",
+"campus_detail": "📍 Campus Bastos (Halls E & C)",
+"matieres": ("Physique", "Maths"), "bac_favori": "Technique Mathématique — Génie Mécanique",
+"modules_piliers": ["Thermodynamique et transferts thermiques", "Mécanique des fluides et hydraulique"],
+"logiciels_list": ["ANSYS (Mechanical / Fluent)", "SolidWorks / CATIA", "MATLAB / Simulink"],
+"stages_faits_compatibles": ["Atelier mécanique / maintenance auto / soudure / CAO (SolidWorks)", "Électricité bâtiment / installation panneaux solaires / froid & climatisation"],
+"stages_compatibles": ["Maintenance mécanique, moteurs thermiques & assemblage automobile", "Électricité bâtiment & installations solaires photovoltaïques"],
+"domaines": ["Machines, moteurs, thermique et énergie"],
+"hobbies": ["🔧 Bricolage, réparation d'appareils, mécanique auto/moto", "⚡ Installations électriques, panneaux solaires & domotique"],
+"env": ["Sur ordinateur / Bureau d'études (Conception 3D, simulation, programmation)", "En usine / Site industriel (Production, maintenance, automatisation)"],
+"l2_s3": [("Thermodynamique 1", 3, "4h30"), ("Mécanique des fluides 1", 3, "4h30"), ("Mathématiques 3", 3, "3h00"), ("RDM 1", 2, "3h00")],
+"l2_s4": [("RDM", 3, "4h30"), ("Méthodes numériques", 3, "4h30"), ("Mathématiques 4", 3, "3h00"), ("Thermodynamique 2", 2, "3h00"), ("Fabrication mécanique", 2, "3h00"), ("Science des matériaux", 1, "1h30"), ("Électricité industrielle", 1, "1h30"), ("DAO", 1, "1h30"), ("TEC", 1, "1h30")],
+"l3_s5": [("Turbomachines 1", 3, "4h30"), ("Transferts thermiques 1", 3, "4h30"), ("Dynamique des gaz", 2, "3h00"), ("Combustion", 2, "3h00")],
+"l3_s6": [("Machines frigorifiques (MFPC)", 3, "4h30"), ("Turbomachines 2", 3, "4h30"), ("Moteurs MCI", 3, "4h30"), ("Transferts thermiques 2", 2, "3h00"), ("Régulation et automatisme", 2, "3h00"), ("PFC", 4, "3h00"), ("Énergies renouvelables", 1, "1h30"), ("Cryogénie", 1, "1h30"), ("EME", 1, "1h30")],
+"masters": "• Master Énergétique (EN) (FGC)\n• Master Énergies Renouvelables en Mécanique (ERM) (FGC)",
+"stages_tizi": "• ENIEM (Oued Aissi)\n• Usine Mahindra / SAIDA (Oued Aissi)",
+"clubs_ummto": "• Mecavision UMMTO & Éco-Action",
+"logiciels": "ANSYS Fluent, SolidWorks, MATLAB",
+},
+"Génie Civil": {
+"faculte": "FGC", "seuil": 7.69, "campus": "Bastos",
+"campus_detail": "📍 Campus Bastos (Hasnaoua 2)",
+"matieres": ("Physique", "Maths"), "bac_favori": "Technique Mathématique — Génie Civil",
+"modules_piliers": ["Résistance des matériaux (RDM)", "Béton armé et géotechnique"],
+"logiciels_list": ["AutoCAD", "Robot Structural Analysis / ETABS", "Plaxis"],
+"stages_faits_compatibles": ["Chantier BTP / maçonnerie / topographie / dessin AutoCAD"],
+"stages_compatibles": ["Suivi de chantier BTP, génie civil & topographie"],
+"domaines": ["Bâtiment, ponts, routes et travaux publics"],
+"hobbies": ["🎨 Dessin, architecture, maquettes & design 3D"],
+"env": ["Sur le terrain / Chantier (Suivi de travaux, installations électriques/solaires, barrages)", "Sur ordinateur / Bureau d'études (Conception 3D, simulation, programmation)"],
+"l2_s3": [("RDM 1", 3, "3h00"), ("Topographie", 3, "4h30"), ("Matériaux de construction", 2, "3h00"), ("Dessin d'architecture", 2, "3h00"), ("Mathématiques 3", 3, "3h00")],
+"l2_s4": [("RDM 2", 3, "3h00"), ("Milieux continus", 3, "3h00"), ("Mécanique des fluides", 2, "3h00"), ("Géologie", 2, "3h00"), ("Méthodes numériques", 2, "3h00")],
+"l3_s5": [("Béton armé 1", 3, "4h30"), ("Mécanique des sols", 3, "4h30"), ("Calcul des structures", 3, "3h00"), ("Construction métallique", 2, "3h00")],
+"l3_s6": [("Béton armé 2", 3, "3h00"), ("Fondations et soutènements", 3, "3h00"), ("Organisation de chantiers", 2, "3h00"), ("Projet de fin de cycle", 4, "Encadré")],
+"masters": "• Master Structures (FGC)\n• Master Géotechnique (FGC)",
+"stages_tizi": "• LTPC Tizi-Ouzou\n• CTC Tizi-Ouzou\n• OPGI / DEP Tizi-Ouzou",
+"clubs_ummto": "• Clubs Génie Civil & Architecture (FGC)",
+"logiciels": "AutoCAD, Robot Structural Analysis, ETABS, Plaxis",
+},
+"Génie Mécanique — Génie des Matériaux": {
+"faculte": "FGC", "seuil": 7.14, "campus": "Bastos",
+"campus_detail": "📍 Campus Bastos (Halls E & C)",
+"matieres": ("Chimie", "Physique"), "bac_favori": "Sciences Expérimentales",
+"modules_piliers": ["Science des matériaux et métallurgie", "Polymères et matériaux composites"],
+"logiciels_list": ["ImageJ / OriginPro", "MATLAB / Simulink", "SolidWorks / CATIA"],
+"stages_faits_compatibles": ["Métallurgie / plasturgie / laboratoire d'essais matériaux", "Laboratoire de chimie / analyse de l'eau / pharmacie / agroalimentaire"],
+"stages_compatibles": ["Essais de matériaux, métallurgie & plasturgie", "Laboratoire de génie chimique, pharmacie & contrôle qualité industriel"],
+"domaines": ["Métallurgie, polymères et science des matériaux"],
+"hobbies": ["🔬 Expériences scientifiques, biologie, santé & chimie"],
+"env": ["En laboratoire / Centre de recherche (Analyses, essais, R&D)"],
+"l2_s3": [("Cristallographie", 3, "3h00"), ("Chimie du solide", 3, "3h00"), ("RDM 1", 2, "3h00"), ("Mathématiques 3", 3, "3h00")],
+"l2_s4": [("RDM", 3, "4h30"), ("Méthodes numériques", 3, "4h30"), ("Mathématiques 4", 3, "3h00"), ("Thermodynamique 2", 2, "3h00"), ("Fabrication mécanique", 2, "3h00"), ("SDM", 1, "1h30"), ("Électricité industrielle", 1, "1h30"), ("DAO", 1, "1h30"), ("TEC", 1, "1h30")],
+"l3_s5": [("Traitements thermiques", 3, "4h30"), ("Caractérisation physico-chimique", 3, "4h30"), ("Endommagement et rupture", 2, "3h00")],
+"l3_s6": [("Matériaux composites", 3, "4h30"), ("Polymères et composites", 3, "4h30"), ("Dégradation et protection", 2, "3h00"), ("Rhéologie", 2, "3h00"), ("PFC", 4, "3h00"), ("Corrosion", 1, "1h30"), ("Biomatériaux", 1, "1h30"), ("Bois et Mousses", 1, "1h30"), ("IME", 1, "1h30"), ("EME", 1, "1h30")],
+"masters": "• Master Génie des Matériaux (GDM) (FGC)",
+"stages_tizi": "• Plasturgie et câblerie (Oued Aissi)\n• LTPC Tizi-Ouzou",
+"clubs_ummto": "• Club Scientifique de Génie Mécanique (FGC)",
+"logiciels": "OriginPro, MATLAB, ImageJ, SolidWorks",
+},
+"Hydraulique": {
+"faculte": "FGC", "seuil": 6.99, "campus": "Tamda",
+"campus_detail": "📍 Pôle Universitaire de Tamda",
+"matieres": ("Physique", "Chimie"), "bac_favori": "Sciences Expérimentales",
+"modules_piliers": ["Mécanique des fluides et hydraulique", "Alimentation en Eau Potable (AEP) et barrages"],
+"logiciels_list": ["EPANET / HEC-RAS", "AutoCAD", "Covadis / Piste"],
+"stages_faits_compatibles": ["Station de pompage / plomberie industrielle / hydraulique", "Laboratoire de chimie / analyse de l'eau / pharmacie / agroalimentaire"],
+"stages_compatibles": ["Traitement des eaux, stations d'épuration & ouvrages hydrauliques", "Laboratoire de génie chimique, pharmacie & contrôle qualité industriel"],
+"domaines": ["Eau, barrages et hydraulique urbaine"],
+"hobbies": ["🌍 Nature, environnement, eau & grands ouvrages", "🔬 Expériences scientifiques, biologie, santé & chimie"],
+"env": ["Sur le terrain / Chantier (Suivi de travaux, installations électriques/solaires, barrages)", "En laboratoire / Centre de recherche (Analyses, essais, R&D)"],
+"l2_s3": [("Mécanique des fluides 1", 3, "4h30"), ("Hydrologie générale", 3, "3h00"), ("Chimie des eaux", 2, "3h00"), ("Topographie", 2, "3h00")],
+"l2_s4": [("Hydraulique à surface libre", 3, "4h30"), ("RDM", 2, "3h00"), ("Hydrogéologie", 2, "3h00"), ("Méthodes numériques", 2, "3h00")],
+"l3_s5": [("Alimentation en Eau Potable (AEP)", 3, "4h30"), ("Assainissement urbain", 3, "3h00"), ("Ouvrages hydrauliques", 3, "3h00")],
+"l3_s6": [("Traitement et épuration des eaux", 3, "4h30"), ("Stations de pompage", 2, "3h00"), ("Projet de fin de cycle", 4, "Encadré")],
+"masters": "• Master Hydraulique Urbaine (FGC)\n• Master Ressources en Eau et Environnement",
+"stages_tizi": "• Barrage de Taksebt\n• ADE & ONA Tizi-Ouzou",
+"clubs_ummto": "• Éco-Action / Éco Club UMMTO",
+"logiciels": "EPANET, AutoCAD, Covadis, HEC-RAS",
+},
+"Travaux Publics": {
+"faculte": "FGC", "seuil": None, "campus": "Tamda",
+"campus_detail": "📍 Pôle Universitaire de Tamda",
+"matieres": ("Physique", "Maths"), "bac_favori": "Technique Mathématique — Génie Civil",
+"modules_piliers": ["Topographie, tracés routiers et ouvrages d'art", "Béton armé et géotechnique", "Résistance des matériaux (RDM)"],
+"logiciels_list": ["AutoCAD", "Covadis / Piste", "Robot Structural Analysis / ETABS", "Plaxis"],
+"stages_faits_compatibles": ["Chantier BTP / maçonnerie / topographie / dessin AutoCAD"],
+"stages_compatibles": ["Suivi de chantier BTP, génie civil & topographie"],
+"domaines": ["Bâtiment, ponts, routes et travaux publics"],
+"hobbies": ["🎨 Dessin, architecture, maquettes & design 3D", "🌍 Nature, environnement, eau & grands ouvrages"],
+"env": ["Sur le terrain / Chantier (Suivi de travaux, installations électriques/solaires, barrages)"],
+"l2_s3": [("Topographie appliquée", 3, "4h30"), ("RDM", 3, "3h00"), ("Géologie", 2, "3h00"), ("Mathématiques 3", 3, "3h00")],
+"l2_s4": [("Mécanique des sols", 3, "4h30"), ("Matériaux routiers", 2, "3h00"), ("Dessin d'ouvrages d'art", 2, "3h00"), ("Hydraulique générale", 2, "3h00")],
+"l3_s5": [("Tracés routiers et chaussées", 3, "4h30"), ("Ouvrages d'art (Ponts)", 3, "3h00"), ("Béton armé", 3, "3h00")],
+"l3_s6": [("Géotechnique routière", 3, "3h00"), ("Voies ferrées", 2, "3h00"), ("Projet de fin de cycle", 4, "Encadré")],
+"masters": "• Master Voies et Ouvrages d'Art (FGC)\n• Master Géotechnique",
+"stages_tizi": "• Direction des Travaux Publics (DTP) Tizi-Ouzou\n• LTPC Tizi-Ouzou",
+"clubs_ummto": "• Clubs Génie Civil & TP (FGC)",
+"logiciels": "AutoCAD, Covadis, Piste, Robot Structural Analysis",
+},
+}
+MODULES_PILIERS_OPTS = [
+"Résistance des matériaux (RDM)",
+"Thermodynamique et transferts thermiques",
+"Mécanique des fluides et hydraulique",
+"Conception et fabrication assistées par ordinateur (CAO / CFAO)",
+"Éléments de machines et maintenance industrielle",
+"Science des matériaux et métallurgie",
+"Polymères et matériaux composites",
+"Électrotechnique et machines électriques",
+"Production et réseaux électriques",
+"Électronique analogique et numérique",
+"Microcontrôleurs et systèmes embarqués",
+"Systèmes asservis et régulation",
+"Automates Programmables Industriels (API) et Robotique",
+"Théorie du signal et communications numériques",
+"Antennes, hyperfréquences et fibre optique",
+"Instrumentation et imagerie biomédicale",
+"Béton armé et géotechnique",
+"Topographie, tracés routiers et ouvrages d'art",
+"Alimentation en Eau Potable (AEP) et barrages",
+]
+LOGICIELS_OPTS = [
+"Je ne connais pas encore ces logiciels",
+"SolidWorks / CATIA",
+"AutoCAD",
+"ANSYS (Mechanical / Fluent)",
+"MATLAB / Simulink",
+"Python",
+"TIA Portal (Siemens)",
+"Proteus / KiCad",
+"Arduino / STM32 IDE",
+"LabVIEW",
+"PVsyst / ETAP",
+"Cisco Packet Tracer / GNS3",
+"CST Studio",
+"Robot Structural Analysis / ETABS",
+"Plaxis",
+"Covadis / Piste",
+"EPANET / HEC-RAS",
+"ImageJ / OriginPro",
+]
+if "mode" not in st.session_state:
+    st.session_state.mode = "accueil"
+if "step" not in st.session_state:
+    st.session_state.step = 1
+if "answers" not in st.session_state:
+    st.session_state.answers = {}
+def reset_app():
+st.session_state.mode = "accueil"
+st.session_state.step = 1
+st.session_state.answers = {}
+if st.session_state.mode == "accueil":
+    st.title("🎓 Guide Orientation ST - UMMTO")
+st.write("")
+if st.button("🚀 Commencer mon orientation personnalisée", use_container_width=True):
+st.session_state.mode = "test"
+st.session_state.step = 1
+st.rerun()
+st.write("")
+if st.button("📚 Connaître toutes les spécialités L2 ST (Catalogue UMMTO)", use_container_width=True):
+st.session_state.mode = "catalogue"
+st.session_state.cat_spec = None
+st.session_state.cat_rubrique = None
+st.session_state.cat_sem = None
+st.rerun()
+elif st.session_state.mode == "catalogue":
+if st.session_state.cat_spec is None:
+if st.button("🏠 Accueil"):
+reset_app()
+st.rerun()
+st.header("📚 Spécialités L2 ST - UMMTO")
+st.caption("📊 Promotion L1 ST : ~2 000 à 2 100 inscrits • ~1 600 à 1 700 admis vers les 12 spécialités L2.")
+st.subheader("🏗️ Faculté de Génie de la Construction (FGC)")
+for spec, d in SPECIALITES_UMMTO.items():
+if d["faculte"] == "FGC":
+seuil_txt = f"Seuil estimé : {d['seuil']:.2f}/20" if d["seuil"] else "Sans condition"
+if st.button(f"🔹 {spec} - ({seuil_txt})", key=f"cat_{spec}", use_container_width=True):
+st.session_state.cat_spec = spec
+st.session_state.cat_rubrique = None
+st.session_state.cat_sem = None
+st.rerun()
+st.subheader("⚡ Faculté du Génie Électrique et d'Informatique (FGEI)")
+for spec, d in SPECIALITES_UMMTO.items():
+if d["faculte"] == "FGEI":
+seuil_txt = f"Seuil estimé : {d['seuil']:.2f}/20" if d["seuil"] else "Sans condition"
+if st.button(f"🔸 {spec} - ({seuil_txt})", key=f"cat_{spec}", use_container_width=True):
+st.session_state.cat_spec = spec
+st.session_state.cat_rubrique = None
+st.session_state.cat_sem = None
+st.rerun()
+else:
+spec = st.session_state.cat_spec
+data = SPECIALITES_UMMTO[spec]
+if st.session_state.cat_sem is not None:
+if st.button("⬅️ Retour"):
+st.session_state.cat_sem = None
+st.rerun()
+elif st.session_state.cat_rubrique is not None:
+if st.button("⬅️ Retour"):
+st.session_state.cat_rubrique = None
+st.rerun()
+else:
+if st.button("⬅️ Retour"):
+st.session_state.cat_spec = None
+st.rerun()
+st.header(f"⚙️ {spec} ({data['faculte']})")
+seuil_info = f"Seuil d'accès estimé UMMTO : {data['seuil']:.2f} / 20" if data["seuil"] else "Accès : Sans condition de classement"
+st.markdown(f"{data['campus_detail']} | {seuil_info}")
+if st.session_state.cat_rubrique is None:
+if st.button("📘 Modules L2", use_container_width=True):
+st.session_state.cat_rubrique = "L2"
+st.session_state.cat_sem = None
+st.rerun()
+if st.button("📗 Modules L3", use_container_width=True):
+st.session_state.cat_rubrique = "L3"
+st.session_state.cat_sem = None
+st.rerun()
+if st.button("🎓 Choix de Master", use_container_width=True):
+st.session_state.cat_rubrique = "MASTER"
+st.session_state.cat_sem = None
+st.rerun()
+elif st.session_state.cat_rubrique == "L2":
+if st.session_state.cat_sem is None:
+if st.button("📅 Semestre 3 (S3)", use_container_width=True):
+st.session_state.cat_sem = "l2_s3"
+st.rerun()
+if st.button("📅 Semestre 4 (S4)", use_container_width=True):
+st.session_state.cat_sem = "l2_s4"
+st.rerun()
+else:
+st.subheader("📅 Semestre 3 (S3)" if st.session_state.cat_sem == "l2_s3" else "📅 Semestre 4 (S4)")
+st.table([{"Module": m, "Coeff.": c, "Heures / Semaine": h} for m, c, h in data[st.session_state.cat_sem]])
+elif st.session_state.cat_rubrique == "L3":
+if st.session_state.cat_sem is None:
+if st.button("📅 Semestre 5 (S5)", use_container_width=True):
+st.session_state.cat_sem = "l3_s5"
+st.rerun()
+if st.button("📅 Semestre 6 (S6)", use_container_width=True):
+st.session_state.cat_sem = "l3_s6"
+st.rerun()
+else:
+st.subheader("📅 Semestre 5 (S5)" if st.session_state.cat_sem == "l3_s5" else "📅 Semestre 6 (S6)")
+st.table([{"Module": m, "Coeff.": c, "Heures / Semaine": h} for m, c, h in data[st.session_state.cat_sem]])
+elif st.session_state.cat_rubrique == "MASTER":
+st.subheader("🎓 Choix de Master officiels à l'UMMTO")
+st.markdown(data["masters"])
+st.subheader("🏭 Entreprises & Stages à Tizi-Ouzou")
+st.markdown(data["stages_tizi"])
+st.subheader("🏛️ Clubs scientifiques UMMTO conseillés")
+st.markdown(data["clubs_ummto"])
+st.info(f"💻 Logiciels recommandés : {data['logiciels']}")
+elif st.session_state.mode == "test":
+step = st.session_state.step
+ans = st.session_state.answers
+is_new_bac = (ans.get("niveau") == "Nouveau Bachelier (Entrée en L1 ST)")
+TOTAL_STEPS = 12
+if step <= TOTAL_STEPS:
+st.progress(step / TOTAL_STEPS)
+st.caption(f"Étape {step} / {TOTAL_STEPS}")
+if step == 1:
+st.subheader("1. Quel est votre niveau actuel ?")
+opts = ["-- Choisissez une option --", "Nouveau Bachelier (Entrée en L1 ST)", "Étudiant en 1ère année (L1 ST)"]
+val = ans.get("niveau", opts)
+st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
+choix = st.selectbox("Sélectionnez :", opts, index=opts.index(val))
+col_p, col_s = st.columns(2)
+with col_p:
+if st.button("🏠 Accueil", use_container_width=True):
+reset_app()
+st.rerun()
+with col_s:
+if st.button("Suivant ➡️", use_container_width=True):
+if choix == opts:
+st.error("⚠️ Champ obligatoire : Veuillez sélectionner votre niveau.")
+else:
+ans["niveau"] = choix
+st.session_state.step = 2
+st.rerun()
+elif step == 2:
+st.subheader("2. Quelle est votre spécialité du Bac (Lycée) ?")
+opts = [
+"-- Choisissez votre spécialité --",
+"Sciences Expérimentales",
+"Mathématiques",
+"Technique Mathématique — Génie Mécanique",
+"Technique Mathématique — Génie Électrique",
+"Technique Mathématique — Génie Civil",
+"Technique Mathématique — Génie des Procédés",
+]
+val = ans.get("bac", opts)
+st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
+choix = st.selectbox("Spécialité du Bac :", opts, index=opts.index(val))
+col_p, col_s = st.columns(2)
+with col_p:
+if st.button("⬅️ Précédent", use_container_width=True):
+st.session_state.step = 1
+st.rerun()
+with col_s:
+if st.button("Suivant ➡️", use_container_width=True):
+if choix == opts:
+st.error("⚠️ Champ obligatoire : Veuillez sélectionner votre spécialité du Bac.")
+else:
+ans["bac"] = choix
+if is_new_bac:
+ans["s1_etat"] = "Pas encore passé"
+ans["s2_etat"] = "Pas encore passé"
+st.session_state.step = 4
+else:
+st.session_state.step = 3
+st.rerun()
+elif step == 3:
+st.subheader("3. Vos notes et moyenne générale de L1 ST")
+s_opts = [
+"-- Choisissez --",
+"1 - La moyenne générale (Saisie directe + 4 matières)",
+"2 - Calculer la moyenne générale (Tous les modules du semestre)",
+"Pas encore passé",
+]
+s1_etat = ans.get("s1_etat", s_opts)
+s2_etat = ans.get("s2_etat", s_opts)
+c1, c2 = st.columns(2)
+with c1:
+st.markdown('📅 Semestre 1 - ✅ Rempli' if s1_etat != s_opts else '📅 Semestre 1 - ⚪ À remplir', unsafe_allow_html=True)
+s1_choix = st.selectbox("Option Semestre 1 :", s_opts, index=s_opts.index(s1_etat))
+ans["s1_etat"] = s1_choix
+if s1_choix == s_opts:
+ans["mg1"] = st.number_input("Moyenne générale S1 (/20) :", 0.0, 20.0, ans.get("mg1", 10.0), step=0.05)
+ans["m1"] = st.slider("Mathématiques 1 (Coeff 3)", 0.0, 20.0, ans.get("m1", 10.0), 0.5)
+ans["p1"] = st.slider("Physique 1 (Coeff 3)", 0.0, 20.0, ans.get("p1", 10.0), 0.5)
+ans["c1"] = st.slider("Chimie 1 (Coeff 3)", 0.0, 20.0, ans.get("c1", 10.0), 0.5)
+ans["i1"] = st.slider("Informatique 1 (Coeff 2)", 0.0, 20.0, ans.get("i1", 10.0), 0.5)
+elif s1_choix == s_opts:
+ans["m1"] = st.number_input("Mathématiques 1 [Coeff 3]", 0.0, 20.0, ans.get("m1", 10.0), 0.25)
+ans["p1"] = st.number_input("Physique 1 [Coeff 3]", 0.0, 20.0, ans.get("p1", 10.0), 0.25)
+ans["c1"] = st.number_input("Chimie 1 [Coeff 3]", 0.0, 20.0, ans.get("c1", 10.0), 0.25)
+ans["i1"] = st.number_input("Informatique 1 [Coeff 2]", 0.0, 20.0, ans.get("i1", 10.0), 0.25)
+ans["meth1"] = st.number_input("Méthodologie + Français 1 [Coeff 2]", 0.0, 20.0, ans.get("meth1", 10.0), 0.25)
+ans["mst1"] = st.number_input("Métier 1 + Éthique [Coeff 1]", 0.0, 20.0, ans.get("mst1", 10.0), 0.25)
+mg1_calc = (ans["m1"]*3 + ans["p1"]*3 + ans["c1"]*3 + ans["i1"]*2 + ans["meth1"]*2 + ans["mst1"]*1) / 14.0
+ans["mg1"] = mg1_calc
+st.success(f"📊 Moyenne S1 calculée : {mg1_calc:.2f} / 20")
+with c2:
+st.markdown('📅 Semestre 2 - ✅ Rempli' if s2_etat != s_opts else '📅 Semestre 2 - ⚪ À remplir', unsafe_allow_html=True)
+s2_choix = st.selectbox("Option Semestre 2 :", s_opts, index=s_opts.index(s2_etat))
+ans["s2_etat"] = s2_choix
+if s2_choix == s_opts:
+ans["mg2"] = st.number_input("Moyenne générale S2 (/20) :", 0.0, 20.0, ans.get("mg2", 10.0), step=0.05)
+ans["m2"] = st.slider("Mathématiques 2 (Coeff 3)", 0.0, 20.0, ans.get("m2", 10.0), 0.5)
+ans["p2"] = st.slider("Physique 2 (Coeff 3)", 0.0, 20.0, ans.get("p2", 10.0), 0.5)
+ans["c2"] = st.slider("Thermodynamique / Chimie 2 (Coeff 3)", 0.0, 20.0, ans.get("c2", 10.0), 0.5)
+ans["i2"] = st.slider("Informatique 2 (Coeff 2)", 0.0, 20.0, ans.get("i2", 10.0), 0.5)
+elif s2_choix == s_opts:
+ans["m2"] = st.number_input("Mathématiques 2 [Coeff 3]", 0.0, 20.0, ans.get("m2", 10.0), 0.25)
+ans["p2"] = st.number_input("Physique 2 [Coeff 3]", 0.0, 20.0, ans.get("p2", 10.0), 0.25)
+ans["c2"] = st.number_input("Chimie 2 [Coeff 3]", 0.0, 20.0, ans.get("c2", 10.0), 0.25)
+ans["i2"] = st.number_input("Informatique 2 [Coeff 2]", 0.0, 20.0, ans.get("i2", 10.0), 0.25)
+ans["meth2"] = st.number_input("Méthodologie + Français 2 [Coeff 2]", 0.0, 20.0, ans.get("meth2", 10.0), 0.25)
+ans["mst2"] = st.number_input("Métier 2 [Coeff 1]", 0.0, 20.0, ans.get("mst2", 10.0), 0.25)
+mg2_calc = (ans["m2"]*3 + ans["p2"]*3 + ans["c2"]*3 + ans["i2"]*2 + ans["meth2"]*2 + ans["mst2"]*1) / 14.0
+ans["mg2"] = mg2_calc
+st.success(f"📊 Moyenne S2 calculée : {mg2_calc:.2f} / 20")
+col_p, col_s = st.columns(2)
+with col_p:
+if st.button("⬅️ Précédent", use_container_width=True):
+st.session_state.step = 2
+st.rerun()
+with col_s:
+if st.button("Suivant ➡️", use_container_width=True):
+if ans["s1_etat"] == s_opts or ans["s2_etat"] == s_opts:
+st.error("⚠️ Champ obligatoire : Veuillez renseigner les deux semestres.")
+else:
+st.session_state.step = 4
+st.rerun()
+elif step == 4:
+st.subheader("4. Stage ou formation pratique déjà effectués")
+opts = [
+"-- Choisissez une option --",
+"Aucun stage ni formation pour le moment",
+"Programmation informatique (Python, C, C++, MATLAB)",
+"Atelier mécanique / maintenance auto / soudure / CAO (SolidWorks)",
+"Électricité bâtiment / installation panneaux solaires / froid & climatisation",
+"Électronique / diagnostic de cartes électroniques / Arduino / Robotique",
+"Chantier BTP / maçonnerie / topographie / dessin AutoCAD",
+"Laboratoire de chimie / analyse de l'eau / pharmacie / agroalimentaire",
+"Réseaux informatiques / fibre optique / télécoms / réparation PC",
+"Usine de production / gestion de stock / contrôle qualité",
+"Station de pompage / plomberie industrielle / hydraulique",
+"Métallurgie / plasturgie / laboratoire d'essais matériaux",
+]
+val = ans.get("stage_fait", opts)
+st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
+choix = st.selectbox("Votre expérience :", opts, index=opts.index(val))
+col_p, col_s = st.columns(2)
+with col_p:
+if st.button("⬅️ Précédent", use_container_width=True):
+st.session_state.step = 2 if is_new_bac else 3
+st.rerun()
+with col_s:
+if st.button("Suivant ➡️", use_container_width=True):
+if choix == opts:
+st.error("⚠️ Champ obligatoire : Veuillez sélectionner une option.")
+else:
+ans["stage_fait"] = choix
+st.session_state.step = 5
+st.rerun()
+elif step == 5:
+st.subheader("5. Quel type de stage technique aimeriez-vous effectuer durant vos études ?")
+with st.expander("🏢 Guide des Stages à Tizi-Ouzou (Entreprises disponibles)"):
+st.markdown("""
+* Usine Mahindra / SAIDA (Oued Aissi) : Assemblage automobile, maintenance mécanique.
+* ENIEM (Oued Aissi) : Froid et climatisation, maintenance électromécanique.
+* Electro-Industries (Azazga) : Transformateurs, moteurs électriques, usinage.
+* Sonelgaz (Tizi-Ouzou) : Réseaux électriques haute/moyenne tension.
+* Novo Nordisk (Oued Aissi) : Industrie pharmaceutique, instrumentation.
+* Algérie Télécom / Mobilis / Djezzy (Tizi-Ouzou) : Fibre optique, réseaux mobiles.
+* CHU Nedir Mohamed (Tizi-Ouzou) : Maintenance biomédicale et imagerie.
+* Barrage de Taksebt / ADE / ONA : Hydraulique urbaine, stations d'épuration.
+* LTPC / CTC / OPGI (Tizi-Ouzou) : Géotechnique, essais béton, chantiers BTP.
+""")
+stages_opts = [
+"Électricité industrielle & haute tension",
+"Électricité bâtiment & installations solaires photovoltaïques",
+"Maintenance mécanique, moteurs thermiques & assemblage automobile",
+"Conception mécanique (CAO/SolidWorks) & fabrication mécanique",
+"Diagnostic et réparation des cartes électroniques & systèmes embarqués",
+"Automatisme industriel, programmation d'automates (API) & robotique",
+"Suivi de chantier BTP, génie civil & topographie",
+"Laboratoire de génie chimique, pharmacie & contrôle qualité industriel",
+"Traitement des eaux, stations d'épuration & ouvrages hydrauliques",
+"Réseaux informatiques, fibre optique & télécommunications",
+"Essais de matériaux, métallurgie & plasturgie",
+]
+val = ans.get("stages_souhaites", [])
+st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir', unsafe_allow_html=True)
+choix = st.multiselect("Sélectionnez le(s) stage(s) :", stages_opts, default=val)
+col_p, col_s = st.columns(2)
+with col_p:
+if st.button("⬅️ Précédent", use_container_width=True):
+st.session_state.step = 4
+st.rerun()
+with col_s:
+if st.button("Suivant ➡️", use_container_width=True):
+if len(choix) == 0:
+st.error("⚠️ Champ obligatoire : Veuillez sélectionner au moins un stage.")
+else:
+ans["stages_souhaites"] = choix
+st.session_state.step = 6
+st.rerun()
+elif step == 6:
+st.subheader("6. Votre domaine d'intérêt principal")
+dom_opts = [
+"Machines, moteurs, thermique et énergie",
+"Électricité, réseaux haute tension et énergies renouvelables",
+"Robotique, capteurs et automatisation industrielle",
+"Bâtiment, ponts, routes et travaux publics",
+"Électronique embarquée, réseaux et télécommunications",
+"Technologies médicales, imagerie et santé (Biomédical)",
+"Eau, barrages et hydraulique urbaine",
+"Métallurgie, polymères et science des matériaux",
+"Programmation, informatique industrielle et simulation numérique",
+]
+val = ans.get("domaines", [])
+st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir', unsafe_allow_html=True)
+choix = st.multiselect("Choisissez votre ou vos domaine(s) préféré(s) :", dom_opts, default=val)
+col_p, col_s = st.columns(2)
+with col_p:
+if st.button("⬅️ Précédent", use_container_width=True):
+st.session_state.step = 5
+st.rerun()
+with col_s:
+if st.button("Suivant ➡️", use_container_width=True):
+if len(choix) == 0:
+st.error("⚠️ Champ obligatoire : Veuillez sélectionner au moins un domaine.")
+else:
+ans["domaines"] = choix
+st.session_state.step = 7
+st.rerun()
+elif step == 7:
+st.subheader("7. Quels sont les modules que vous préférez étudier ?")
+val = ans.get("modules_prefs", [])
+st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir (1 à 4 modules)', unsafe_allow_html=True)
+choix = st.multiselect("Sélectionnez vos modules préférés (1 à 4) :", MODULES_PILIERS_OPTS, default=val, max_selections=4)
+col_p, col_s = st.columns(2)
+with col_p:
+if st.button("⬅️ Précédent", use_container_width=True):
+st.session_state.step = 6
+st.rerun()
+with col_s:
+if st.button("Suivant ➡️", use_container_width=True):
+if len(choix) == 0:
+st.error("⚠️ Champ obligatoire : Veuillez sélectionner entre 1 et 4 modules.")
+else:
+ans["modules_prefs"] = choix
+st.session_state.step = 8
+st.rerun()
+elif step == 8:
+st.subheader("8. Quels logiciels préférez-vous utiliser (ou apprendre) ?")
+val = ans.get("logiciels_prefs", [])
+st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir (1 à 4 logiciels)', unsafe_allow_html=True)
+choix = st.multiselect("Sélectionnez vos logiciels préférés (1 à 4) :", LOGICIELS_OPTS, default=val, max_selections=4)
+col_p, col_s = st.columns(2)
+with col_p:
+if st.button("⬅️ Précédent", use_container_width=True):
+st.session_state.step = 7
+st.rerun()
+with col_s:
+if st.button("Suivant ➡️", use_container_width=True):
+if len(choix) == 0:
+st.error("⚠️ Champ obligatoire : Veuillez sélectionner au moins une option.")
+else:
+ans["logiciels_prefs"] = choix
+st.session_state.step = 9
+st.rerun()
+elif step == 9:
+st.subheader("9. Vos hobbies, passions & vie associative à l'UMMTO")
+hob_opts = [
+"🎨 Dessin, architecture, maquettes & design 3D",
+"🔧 Bricolage, réparation d'appareils, mécanique auto/moto",
+"💻 Jeux vidéo, codage, robotique & montages Arduino",
+"⚡ Installations électriques, panneaux solaires & domotique",
+"🔬 Expériences scientifiques, biologie, santé & chimie",
+"🌍 Nature, environnement, eau & grands ouvrages",
+]
+val = ans.get("hobbies", [])
+st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir', unsafe_allow_html=True)
+choix = st.multiselect("Quels sont vos hobbies ou passions ?", hob_opts, default=val)
+ans["club_interet"] = st.checkbox("🏛️ Je souhaite rejoindre un club scientifique à l'UMMTO", value=ans.get("club_interet", True))
+col_p, col_s = st.columns(2)
+with col_p:
+if st.button("⬅️ Précédent", use_container_width=True):
+st.session_state.step = 8
+st.rerun()
+with col_s:
+if st.button("Suivant ➡️", use_container_width=True):
+if len(choix) == 0:
+st.error("⚠️ Champ obligatoire : Veuillez sélectionner au moins un hobby.")
+else:
+ans["hobbies"] = choix
+st.session_state.step = 10
+st.rerun()
+elif step == 10:
+st.subheader("10. Logement & Résidence universitaire")
+res_opts = ["-- Choisissez une option --", "Oui (Je loge en résidence universitaire UMMTO)", "Non (Externe - chez mes parents / location)"]
+res_val = ans.get("est_resident", res_opts)
+est_rempli = (res_val == res_opts and ans.get("residence_ummto") in RESIDENCES_UMMTO) or (res_val == res_opts and ans.get("commune_res") in COMMUNES_TIZI)
+st.markdown('✅ Rempli' if est_rempli else '⚪ À remplir', unsafe_allow_html=True)
+res_choix = st.selectbox("Êtes-vous en résidence universitaire ?", res_opts, index=res_opts.index(res_val))
+ans["est_resident"] = res_choix
+if res_choix == res_opts:
+cites = ["-- Choisissez votre résidence --"] + list(RESIDENCES_UMMTO.keys())
+cur_cite = ans.get("residence_ummto", cites)
+if cur_cite not in cites:
+cur_cite = cites
+ans["residence_ummto"] = st.selectbox("Sélectionnez votre résidence universitaire UMMTO :", cites, index=cites.index(cur_cite))
+if ans["residence_ummto"] in RESIDENCES_UMMTO:
+r_info = RESIDENCES_UMMTO[ans["residence_ummto"]]
+st.info(f"🚌 Trajet estimé : ~{r_info['bastos_km']} km ({fmt_duree(r_info['bastos_min'])}) vers Bastos | ~{r_info['tamda_km']} km ({fmt_duree(r_info['tamda_min'])}) vers Tamda.")
+elif res_choix == res_opts:
+communes_list = ["-- Choisissez votre commune --"] + list(COMMUNES_TIZI.keys())
+cur_com = ans.get("commune_res", communes_list)
+if cur_com not in communes_list:
+cur_com = communes_list
+ans["commune_res"] = st.selectbox("Sélectionnez votre commune de résidence :", communes_list, index=communes_list.index(cur_com))
+if ans["commune_res"] in COMMUNES_TIZI:
+t_bastos, t_tamda = COMMUNES_TIZI[ans["commune_res"]]
+st.info(f"🚌 Temps de trajet estimé : {fmt_duree(t_bastos)} vers Bastos | {fmt_duree(t_tamda)} vers Tamda.")
+col_p, col_s = st.columns(2)
+with col_p:
+if st.button("⬅️ Précédent", use_container_width=True):
+st.session_state.step = 9
+st.rerun()
+with col_s:
+if st.button("Suivant ➡️", use_container_width=True):
+ok = (ans.get("est_resident") == res_opts and ans.get("residence_ummto") in RESIDENCES_UMMTO) or (ans.get("est_resident") == res_opts and ans.get("commune_res") in COMMUNES_TIZI)
+if not ok:
+st.error("⚠️ Champ obligatoire : Veuillez indiquer votre résidence ou commune.")
+else:
+st.session_state.step = 11
+st.rerun()
+elif step == 11:
+st.subheader("11. Quel endroit préférez-vous pour étudier ?")
+lieu_opts = ["-- Choisissez une option --", "📍 Bastos", "📍 Tamda", "🔄 La même chose (Peu importe Bastos ou Tamda)"]
+lieu_val = ans.get("campus_pref", lieu_opts)
+raisons_val = ans.get("campus_raisons", [])
+est_rempli = (lieu_val == lieu_opts) or (lieu_val in [lieu_opts, lieu_opts] and 1 <= len(raisons_val) <= 3)
+st.markdown('✅ Rempli' if est_rempli else '⚪ À remplir', unsafe_allow_html=True)
+lieu_choix = st.selectbox("Campus préféré :", lieu_opts, index=lieu_opts.index(lieu_val))
+if lieu_choix != ans.get("campus_pref"):
+ans["campus_pref"] = lieu_choix
+ans["campus_raisons"] = []
+raisons_val = []
+if lieu_choix == "📍 Bastos":
+raisons_bastos = [
+"⏱️ Éviter les longs trajets",
+"🚌 Proche des transports urbains",
+"🏙️ Au cœur de la ville",
+"☀️ Climat bon par rapport à Tamda",
+"👥 Ami(e) proche étudie à Bastos",
+]
+ans["campus_raisons"] = st.multiselect("Pourquoi Bastos ? (1 à 3 raisons) :", raisons_bastos, default=[r for r in raisons_val if r in raisons_bastos], max_selections=3)
+elif lieu_choix == "📍 Tamda":
+raisons_tamda = [
+"🏠 Résidence universitaire sur place",
+"🛣️ Proche de l'axe Est / Azazga",
+"🏢 Campus moderne et spacieux",
+"🧘 Environnement calme pour étudier",
+"👥 Ami(e) proche étudie à Tamda",
+]
+ans["campus_raisons"] = st.multiselect("Pourquoi Tamda ? (1 à 3 raisons) :", raisons_tamda, default=[r for r in raisons_val if r in raisons_tamda], max_selections=3)
+col_p, col_s = st.columns(2)
+with col_p:
+if st.button("⬅️ Précédent", use_container_width=True):
+st.session_state.step = 10
+st.rerun()
+with col_s:
+if st.button("Suivant ➡️", use_container_width=True):
+if ans.get("campus_pref") == lieu_opts:
+st.error("⚠️ Champ obligatoire : Veuillez sélectionner une option.")
+elif ans.get("campus_pref") in ["📍 Bastos", "📍 Tamda"] and len(ans.get("campus_raisons", [])) == 0:
+st.error("⚠️ Champ obligatoire : Veuillez sélectionner 1 à 3 raisons.")
+else:
+st.session_state.step = 12
+st.rerun()
+elif step == 12:
+st.subheader("12. Votre environnement de travail idéal plus tard")
+env_opts = [
+"Sur ordinateur / Bureau d'études (Conception 3D, simulation, programmation)",
+"En usine / Site industriel (Production, maintenance, automatisation)",
+"Sur le terrain / Chantier (Suivi de travaux, installations électriques/solaires, barrages)",
+"En laboratoire / Centre de recherche (Analyses, essais, R&D)",
+]
+val = ans.get("env", [])
+st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir', unsafe_allow_html=True)
+choix = st.multiselect("Choisissez votre environnement préféré :", env_opts, default=val)
+col_p, col_s = st.columns(2)
+with col_p:
+if st.button("⬅️ Précédent", use_container_width=True):
+st.session_state.step = 11
+st.rerun()
+with col_s:
+if st.button("🚀 Voir mon classement des 12 spécialités", use_container_width=True):
+if len(choix) == 0:
+st.error("⚠️ Champ obligatoire : Veuillez sélectionner une option.")
+else:
+ans["env"] = choix
+st.session_state.step = 13
+st.rerun()
+elif step == 13:
+if st.button("🏠 Accueil", key="accueil_top"):
+reset_app()
+st.rerun()
+st.title("🏆 Votre Classement UMMTO (1 à 12)")
+st.caption("📊 Promotion L1 ST UMMTO : ~2 000 à 2 100 inscrits • ~1 600 à 1 700 admis vers les 12 spécialités L2.")
+mgs = []
+if ans.get("s1_etat") != "Pas encore passé" and "mg1" in ans:
+mgs.append(ans["mg1"])
+if ans.get("s2_etat") != "Pas encore passé" and "mg2" in ans:
+mgs.append(ans["mg2"])
+moy_gen_annuelle = sum(mgs) / len(mgs) if mgs else None
+if moy_gen_annuelle is not None:
+st.info(f"📊 Votre moyenne générale retenue : {moy_gen_annuelle:.2f} / 20")
+def calc_matiere(k1, k2):
+vals = []
+if ans.get("s1_etat") != "Pas encore passé" and k1 in ans:
+vals.append(ans[k1])
+if ans.get("s2_etat") != "Pas encore passé" and k2 in ans:
+vals.append(ans[k2])
+return sum(vals) / len(vals) if vals else 11.0
+notes_moy = {
+"Maths": calc_matiere("m1", "m2"),
+"Physique": calc_matiere("p1", "p2"),
+"Chimie": calc_matiere("c1", "c2"),
+"Informatique": calc_matiere("i1", "i2"),
+}
+pref_lieu = ans.get("campus_pref", "🔄 La même chose (Peu importe Bastos ou Tamda)")
+campus_souhaite = "Bastos" if pref_lieu == "📍 Bastos" else ("Tamda" if pref_lieu == "📍 Tamda" else None)
+nb_raisons_campus = len(ans.get("campus_raisons", []))
+raisons_campus_txt = ", ".join(ans.get("campus_raisons", []))
+resultats = []
+for nom, info in SPECIALITES_UMMTO.items():
+m1, m2 = info["matieres"]
+score = (notes_moy[m1] * 0.35) + (notes_moy[m2] * 0.25)
+raisons = []
+badge_chance = ""
+if notes_moy[m1] >= 11:
+raisons.append(f"Bonne moyenne en {m1} ({notes_moy[m1]:.1f}/20).")
+if info["bac_favori"] == ans.get("bac"):
+score += 4.5
+raisons.append(f"Votre Bac ({ans.get('bac')}) vous donne un avantage.")
+if ans.get("stage_fait") in info["stages_faits_compatibles"]:
+score += 3.5
+raisons.append("Continuité avec votre stage ou formation déjà effectués.")
+if any(s in info["stages_compatibles"] for s in ans.get("stages_souhaites", [])):
+score += 5.5
+raisons.append("Correspond aux stages techniques souhaités.")
+if any(d in info["domaines"] for d in ans.get("domaines", [])):
+score += 5.0
+raisons.append("Alignement avec vos domaines d'intérêt.")
+mods_communs = [m for m in ans.get("modules_prefs", []) if m in info["modules_piliers"]]
+if mods_communs:
+score += 4.5 * len(mods_communs)
+raisons.append(f"Intègre vos modules préférés : {', '.join(mods_communs)}.")
+logs_communs = [l for l in ans.get("logiciels_prefs", []) if l in info["logiciels_list"]]
+if logs_communs:
+score += 3.0 * len(logs_communs)
+raisons.append(f"Utilise vos logiciels préférés : {', '.join(logs_communs)}.")
+if any(h in info["hobbies"] for h in ans.get("hobbies", [])):
+score += 2.5
+raisons.append("Correspond à vos hobbies et passions.")
+if any(e in info["env"] for e in ans.get("env", [])):
+score += 2.5
+raisons.append("Adapté à votre environnement de travail idéal.")
+if ans.get("est_resident") == "Oui (Je loge en résidence universitaire UMMTO)":
+cite = ans.get("residence_ummto")
+r_data = RESIDENCES_UMMTO[cite]
+km = r_data["bastos_km"] if info["campus"] == "Bastos" else r_data["tamda_km"]
+mins = r_data["bastos_min"] if info["campus"] == "Bastos" else r_data["tamda_min"]
+if km <= 2.5:
+score += 3.5
+raisons.append(f"🏠 Proximité résidence ({cite}) : ~{km} km ({fmt_duree(mins)}) de {info['campus']}.")
+else:
+raisons.append(f"🚌 Trajet depuis {cite} : ~{km} km ({fmt_duree(mins)}) vers {info['campus']}.")
+elif ans.get("est_resident") == "Non (Externe - chez mes parents / location)":
+com = ans.get("commune_res")
+t_bastos, t_tamda = COMMUNES_TIZI[com]
+mins = t_bastos if info["campus"] == "Bastos" else t_tamda
+if mins <= 40:
+score += 3.0
+raisons.append(f"🚌 Trajet rapide depuis {com} : {fmt_duree(mins)} vers {info['campus']}.")
+elif mins >= 75:
+raisons.append(f"⚠️ Trajet long depuis {com} : {fmt_duree(mins)} vers {info['campus']}.")
+else:
+raisons.append(f"🚌 Trajet depuis {com} : {fmt_duree(mins)} vers {info['campus']}.")
+if campus_souhaite is not None:
+if info["campus"] == campus_souhaite:
+score += 4.0 + (0.75 * (nb_raisons_campus - 1))
+raisons.append(f"Située à {campus_souhaite} ({raisons_campus_txt}).")
+else:
+raisons.append(f"⚠️ Note sur le lieu : vous avez préféré {campus_souhaite}, or cette filière est à {info['campus']}.")
+seuil = info["seuil"]
+if seuil is None:
+score += 6.5
+badge_chance = "🟢 Accès sans condition de classement (UMMTO)"
+raisons.append("Ouverte sans classement minimal à l'UMMTO.")
+elif moy_gen_annuelle is not None:
+ecart = moy_gen_annuelle - seuil
+if ecart >= 0.50:
+score += 9.5
+badge_chance = f"🟢 Très forte chance d'admission (Seuil estimé : {seuil:.2f}/20)"
+elif ecart >= -0.25:
+score += 4.5
+badge_chance = f"🟡 Zone limite / Admission possible (Seuil estimé : {seuil:.2f}/20)"
+else:
+score -= 7.5
+badge_chance = f"🔴 Moyenne insuffisante (Seuil estimé : {seuil:.2f}/20)"
+else:
+badge_chance = f"📌 Seuil d'accès estimé UMMTO : {seuil:.2f}/20"
+pct = min(98, max(20, int((score / 52.0) * 100)))
+resultats.append((nom, score, pct, badge_chance, raisons, info))
+resultats.sort(key=lambda x: x, reverse=True)
+for rang, (nom, _, pct, badge_chance, raisons, info) in enumerate(resultats, start=1):
+medaille = "🥇" if rang == 1 else ("🥈" if rang == 2 else ("🥉" if rang == 3 else f"#{rang}"))
+with st.container(border=True):
+st.subheader(f"{medaille} {rang}. {nom} ({info['faculte']}) - {pct}%")
+st.caption(f"{info['campus_detail']}  |  {badge_chance}")
+t1, t2, t3 = st.tabs(["💡 Pourquoi ce choix ?", "📚 Modules L2/L3 & Masters", "🏭 Stages & Clubs UMMTO"])
+with t1:
+for r in raisons:
+st.markdown(f"✅ {r}" if not r.startswith("⚠️") else r)
+with t2:
+st.markdown("🎓 Choix de Master officiels à l'UMMTO :")
+st.markdown(info["masters"])
+st.markdown("📘 Modules L2 — Semestre 3 (S3) :")
+st.table([{"Module": m, "Coeff.": c, "Heures/sem": h} for m, c, h in info["l2_s3"]])
+st.markdown("📘 Modules L2 — Semestre 4 (S4) :")
+st.table([{"Module": m, "Coeff.": c, "Heures/sem": h} for m, c, h in info["l2_s4"]])
+st.markdown("📗 Modules L3 — Semestre 5 (S5) :")
+st.table([{"Module": m, "Coeff.": c, "Heures/sem": h} for m, c, h in info["l3_s5"]])
+st.markdown("📗 Modules L3 — Semestre 6 (S6) :")
+st.table([{"Module": m, "Coeff.": c, "Heures/sem": h} for m, c, h in info["l3_s6"]])
+with t3:
+st.markdown("🏢 Entreprises d'accueil à Tizi-Ouzou :")
+st.markdown(info["stages_tizi"])
+st.markdown("🏛️ Clubs scientifiques UMMTO conseillés :")
+st.markdown(info["clubs_ummto"])
+st.info(f"💻 Logiciels à maîtriser : {info['logiciels']}")
+st.write("")
+c_acc, c_rec = st.columns(2)
+with c_acc:
+if st.button("🏠 Accueil", key="accueil_bottom", use_container_width=True):
+reset_app()
+st.rerun()
+with c_rec:
+if st.button("🔄 Recommencer un nouveau test", use_container_width=True):
+st.session_state.answers = {}
+st.session_state.step = 1
+st.rerun()
 
-from __future__ import annotations
-
-import os
-import re
-import threading
-import traceback
-import webbrowser
-
-from textual import work
-from textual.app import App, ComposeResult
-from textual.binding import Binding
-from textual.containers import Center, Container, Horizontal, Vertical, VerticalScroll
-from textual.screen import Screen
-from textual.widgets import (
-    Button,
-    DataTable,
-    Footer,
-    Header,
-    Input,
-    Label,
-    OptionList,
-    RadioButton,
-    RadioSet,
-    RichLog,
-    Select,
-    Static,
-)
-from textual_image.widget import HalfcellImage
-
-from kicad_jlcimport.categories import CATEGORIES
-from kicad_jlcimport.easyeda import api
-from kicad_jlcimport.easyeda.api import (
-    APIError,
-    SSLCertError,
-    fetch_product_image,
-    filter_by_min_stock,
-    filter_by_type,
-    search_components_cn,
-)
-from kicad_jlcimport.importer import import_component
-from kicad_jlcimport.kicad.library import (
-    get_global_lib_dir,
-    load_config,
-    save_config,
-)
-from kicad_jlcimport.kicad.version import DEFAULT_KICAD_VERSION, SUPPORTED_VERSIONS
-
-from .gallery import GalleryScreen
-from .helpers import TIImage, make_no_image, make_skeleton_frame, pil_from_bytes
-
-
-class SSLWarningScreen(Screen):
-    """Modal warning shown when TLS certificate verification fails."""
-
-    BINDINGS = [
-        Binding("escape", "dismiss_screen", "Dismiss"),
-    ]
-
-    CSS = """
-    SSLWarningScreen {
-        align: center middle;
-        background: rgba(0, 0, 0, 0.85);
-    }
-    #ssl-dialog {
-        width: 60;
-        height: auto;
-        max-height: 16;
-        background: #1a1a1a;
-        border: solid #ff6600;
-        padding: 1 2;
-    }
-    #ssl-title {
-        text-style: bold;
-        color: #ff6600;
-        width: 100%;
-        content-align: center middle;
-    }
-    #ssl-message {
-        color: #cccccc;
-        margin: 1 0;
-    }
-    #ssl-ok {
-        margin-top: 1;
-        width: 100%;
-    }
-    """
-
-    def compose(self) -> ComposeResult:
-        with Vertical(id="ssl-dialog"):
-            yield Static("!! TLS Certificate Warning", id="ssl-title")
-            yield Static(
-                "Certificate verification failed. A proxy or firewall may be "
-                "intercepting HTTPS traffic.\n\n"
-                "The session will continue without certificate verification. "
-                "Consider downloading the latest version of this plugin which "
-                "may include updated CA certificates.",
-                id="ssl-message",
-            )
-            with Center():
-                yield Button("OK", id="ssl-ok", variant="warning")
-
-    def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == "ssl-ok":
-            self.dismiss(True)
-
-    def action_dismiss_screen(self) -> None:
-        self.dismiss(True)
-
-
-class PathInputScreen(Screen):
-    """Modal screen for entering a custom global library directory path."""
-
-    BINDINGS = [
-        Binding("escape", "dismiss_screen", "Cancel"),
-    ]
-
-    CSS = """
-    PathInputScreen {
-        align: center middle;
-        background: rgba(0, 0, 0, 0.85);
-    }
-    #path-dialog {
-        width: 70;
-        height: auto;
-        max-height: 10;
-        background: #1a1a1a;
-        border: solid #333333;
-        padding: 1 2;
-    }
-    #path-title {
-        text-style: bold;
-        color: #33ff33;
-        width: 100%;
-    }
-    #path-input {
-        margin: 1 0;
-    }
-    #path-error {
-        color: #ff4444;
-        height: auto;
-    }
-    #path-buttons {
-        height: 1;
-        margin-top: 1;
-    }
-    #path-buttons Button { margin-right: 1; }
-    """
-
-    def compose(self) -> ComposeResult:
-        with Vertical(id="path-dialog"):
-            yield Static("Global library directory", id="path-title")
-            yield Input(placeholder="/path/to/libraries", id="path-input")
-            yield Static("", id="path-error")
-            with Horizontal(id="path-buttons"):
-                yield Button("OK", id="path-ok", variant="success")
-                yield Button("Cancel", id="path-cancel")
-
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        if event.input.id == "path-input":
-            self._try_accept()
-
-    def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == "path-ok":
-            self._try_accept()
-        elif event.button.id == "path-cancel":
-            self.dismiss("")
-
-    def action_dismiss_screen(self) -> None:
-        self.dismiss("")
-
-    def _try_accept(self):
-        path = self.query_one("#path-input", Input).value.strip()
-        if not path:
-            self.dismiss("")
-            return
-        if not os.path.isdir(path):
-            self.query_one("#path-error", Static).update("Directory does not exist")
-            return
-        self.dismiss(path)
-
-
-class MetadataEditScreen(Screen):
-    """Modal screen for editing component metadata before import."""
-
-    BINDINGS = [
-        Binding("escape", "dismiss_screen", "Cancel"),
-    ]
-
-    CSS = """
-    MetadataEditScreen {
-        align: center middle;
-        background: rgba(0, 0, 0, 0.85);
-    }
-    #meta-dialog {
-        width: 70;
-        height: auto;
-        max-height: 28;
-        background: #1a1a1a;
-        border: solid #333333;
-        padding: 1 2;
-    }
-    #meta-title {
-        text-style: bold;
-        color: #33ff33;
-        width: 100%;
-    }
-    .meta-label {
-        margin-top: 1;
-        color: #aaaaaa;
-    }
-    #meta-value, #meta-desc, #meta-keywords, #meta-manufacturer {
-        margin: 0;
-    }
-    #meta-buttons {
-        height: 1;
-        margin-top: 1;
-    }
-    #meta-buttons Button { margin-right: 1; }
-    """
-
-    def __init__(self, metadata: dict):
-        super().__init__()
-        self._metadata = metadata
-
-    def compose(self) -> ComposeResult:
-        with Vertical(id="meta-dialog"):
-            yield Static("Edit Metadata", id="meta-title")
-            yield Static("Value", classes="meta-label")
-            yield Input(value=self._metadata.get("value", ""), id="meta-value")
-            yield Static("Description", classes="meta-label")
-            yield Input(value=self._metadata.get("description", ""), id="meta-desc")
-            yield Static("Keywords", classes="meta-label")
-            yield Input(value=self._metadata.get("keywords", ""), id="meta-keywords")
-            yield Static("Manufacturer", classes="meta-label")
-            yield Input(value=self._metadata.get("manufacturer", ""), id="meta-manufacturer")
-            yield Static("3D Format", classes="meta-label")
-            choices = [
-                ("Prefer WRL format", 0),
-                ("Prefer STEP format", 1),
-                ("Import both formats", 2),
-            ]
-            yield Select(choices, value=0, id="meta-model-format", allow_blank=False)
-            with Horizontal(id="meta-buttons"):
-                yield Button("OK", id="meta-ok", variant="success")
-                yield Button("Cancel", id="meta-cancel")
-
-    def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == "meta-ok":
-            self._accept()
-        elif event.button.id == "meta-cancel":
-            self.dismiss(None)
-
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        self._accept()
-
-    def action_dismiss_screen(self) -> None:
-        self.dismiss(None)
-
-    def _accept(self):
-        self.dismiss(
-            {
-                "value": self.query_one("#meta-value", Input).value,
-                "description": self.query_one("#meta-desc", Input).value,
-                "keywords": self.query_one("#meta-keywords", Input).value,
-                "manufacturer": self.query_one("#meta-manufacturer", Input).value,
-                "__model_format": self.query_one("#meta-model-format", Select).value,
-            }
-        )
-
-
-class JLCImportTUI(App):
-    """TUI application for JLCImport - search and import JLCPCB components."""
-
-    TITLE = "JLCImport"
-    SUB_TITLE = ""
-
-    CSS = """
-    Screen {
-        background: #0a0a0a;
-        layers: default overlay;
-    }
-
-    /* Compact all widgets globally */
-    Button {
-        height: 1;
-        min-height: 1;
-        border: none;
-        padding: 0 1;
-        background: #1a1a1a;
-        color: #33ff33;
-    }
-    Button:hover { background: #2a2a2a; }
-    Button:focus { background: #2a2a2a; text-style: bold; }
-    Button.-primary { color: #33ff33; }
-    Button.-success { color: #33ff33; text-style: bold; }
-    Input {
-        height: 1;
-        border: none;
-        padding: 0;
-        background: #1a1a1a;
-        color: #cccccc;
-    }
-    Input:focus { border: none; background: #222222; }
-    Select {
-        height: 1;
-        border: none;
-        padding: 0;
-        background: #1a1a1a;
-    }
-    SelectCurrent {
-        height: 1;
-        border: none;
-        padding: 0;
-    }
-    RadioButton {
-        height: 1;
-        padding: 0;
-        border: none;
-        background: transparent;
-    }
-    RadioSet {
-        height: 1;
-        layout: horizontal;
-        background: transparent;
-        border: none;
-    }
-    DataTable {
-        background: #0a0a0a;
-    }
-    DataTable > .datatable--header { color: #33ff33; text-style: bold; background: #1a1a1a; }
-    DataTable > .datatable--cursor { background: #1a3a1a; }
-    Header { background: #1a1a1a; color: #33ff33; }
-    Footer { background: #1a1a1a; }
-    RichLog { background: #0a0a0a; }
-    Label { color: #aaaaaa; }
-
-    #main-container {
-        width: 100%;
-        height: 100%;
-    }
-
-    /* Search: single compact row */
-    #search-section {
-        height: auto;
-        padding: 1 0 0 1;
-    }
-    #search-row {
-        height: 1;
-        width: 100%;
-    }
-    #search-input { width: 1fr; }
-    #btn-ohm { margin-left: 1; min-width: 3; width: 3; color: #ffdd88; }
-    #btn-micro { margin-left: 0; min-width: 3; width: 3; color: #ffdd88; }
-    #search-btn { margin-left: 1; }
-    #category-suggestions {
-        display: none;
-        layer: overlay;
-        dock: top;
-        margin: 3 1 0 1;
-        height: auto;
-        max-height: 10;
-        background: #1a1a1a;
-        border: solid #333333;
-        padding: 0;
-    }
-    #category-suggestions.visible { display: block; }
-    #category-suggestions > .option-list--option-highlighted {
-        background: #1a3a1a;
-        color: #33ff33;
-    }
-    #filter-row {
-        height: 1;
-        width: 100%;
-        margin-top: 1;
-    }
-    #type-filter RadioButton { width: auto; margin-right: 1; }
-    #min-stock-select { width: 14; margin: 0 1; }
-    #package-select { width: 18; margin: 0 1; }
-    #results-count {
-        height: 1;
-        color: #666666;
-        padding-left: 1;
-    }
-
-    /* Results */
-    #results-section {
-        height: 1fr;
-        min-height: 6;
-    }
-    #results-table { height: 100%; overflow-x: hidden; }
-
-    /* Detail: compact horizontal layout */
-    #detail-section {
-        height: auto;
-        border-top: solid #333333;
-        padding: 0;
-    }
-    #detail-content { height: auto; }
-    #detail-image-wrap {
-        width: 22;
-        height: 10;
-        margin-left: 1;
-        margin-right: 1;
-    }
-    #detail-skeleton {
-        dock: top;
-        width: 22;
-        height: 10;
-        display: none;
-    }
-    #detail-image {
-        width: 22;
-        height: 10;
-    }
-    #detail-info { width: 1fr; height: 10; }
-    .detail-row { height: 1; width: 100%; }
-    .detail-left { width: 1fr; height: 1; }
-    .detail-right { width: 1fr; height: 1; }
-    #detail-desc { height: auto; max-height: 3; width: 100%; color: #666666; }
-    #detail-buttons {
-        dock: bottom;
-        height: 1;
-        margin-left: 1;
-        margin-bottom: 1;
-    }
-    #detail-buttons Button { margin-right: 1; }
-
-    /* Import section – 3 rows */
-    #import-section {
-        height: auto;
-        border-top: solid #333333;
-        padding: 0;
-    }
-    #import-row-1, #import-row-2, #import-row-3 {
-        height: 1;
-        width: 100%;
-    }
-    #dest-project { width: 1fr; }
-    #dest-global { width: auto; max-width: 64; }
-    #global-browse-btn { width: 3; min-width: 0; padding: 0 0; }
-    #global-reset-btn { width: 3; min-width: 0; padding: 0 0; }
-    #lib-name-label { width: auto; margin: 0 1; }
-    #lib-name-input { width: 16; margin-right: 2; }
-    #kicad-version-label { width: auto; margin: 0 1; }
-    #kicad-version-select { width: 10; margin-right: 1; }
-
-    /* Status */
-    #status-section {
-        height: 6;
-        min-height: 4;
-        border-top: solid #333333;
-    }
-    #status-log { height: 100%; }
-    """
-
-    BINDINGS = [
-        Binding("ctrl+q", "quit", "Quit"),
-        Binding("ctrl+g", "gallery", "Gallery", show=True),
-        Binding("ctrl+s", "focus_search", "Search", show=True),
-        Binding("f5", "do_search", "Search", show=False),
-    ]
-
-    _MIN_STOCK_OPTIONS = [
-        ("Any", 0),
-        ("1+", 1),
-        ("10+", 10),
-        ("100+", 100),
-        ("1K+", 1000),
-        ("10K+", 10000),
-        ("100K+", 100000),
-    ]
-
-    def __init__(self, project_dir: str = "", kicad_version: int | None = None, global_lib_dir: str = ""):
-        super().__init__()
-        self._project_dir = project_dir
-        self._kicad_version = kicad_version or DEFAULT_KICAD_VERSION
-        _config = load_config()
-        self._lib_name = _config.get("lib_name", "JLCImport")
-        self._use_global = _config.get("use_global", False)
-        self._global_lib_dir_override = global_lib_dir
-        if global_lib_dir:
-            self._global_lib_dir = global_lib_dir
-        else:
-            try:
-                self._global_lib_dir = get_global_lib_dir(self._kicad_version)
-            except ValueError:
-                config = load_config()
-                config["global_lib_dir"] = ""
-                save_config(config)
-                self._global_lib_dir = get_global_lib_dir(self._kicad_version)
-        self._search_results: list = []
-        self._raw_search_results: list = []
-        self._sort_col: int = -1
-        self._sort_ascending: bool = True
-        self._imported_ids: set = set()
-        self._selected_index: int = -1
-        self._image_request_id: int = 0
-        self._skeleton_timer = None
-        self._skeleton_phase: int = 0
-        self._datasheet_url: str = ""
-        self._lcsc_page_url: str = ""
-        self._pulse_timer = None
-        self._pulse_phase: int = 0
-        self._ssl_warning_shown: bool = False
-        self._selected_result: dict | None = None
-        self._toggling_dest: bool = False
-        self._col_names = ["LCSC", "Type", "Price", "Stock", "Part", "Package", "Description"]
-
-    def compose(self) -> ComposeResult:
-        yield Header()
-        with VerticalScroll(id="main-container"):
-            with Vertical(id="search-section"):
-                with Horizontal(id="search-row"):
-                    yield Input(
-                        placeholder="Search 立创商城 parts...",
-                        id="search-input",
-                    )
-                    yield Button("Ω", id="btn-ohm")
-                    yield Button("μ", id="btn-micro")
-                    yield Button("Search", id="search-btn", variant="primary")
-                with Horizontal(id="filter-row"):
-                    with RadioSet(id="type-filter"):
-                        yield RadioButton("Both", value=True, id="type-both")
-                        yield RadioButton("Basic", id="type-basic")
-                        yield RadioButton("Extended", id="type-extended")
-                    yield Select(
-                        [(label, val) for label, val in self._MIN_STOCK_OPTIONS],
-                        value=1,
-                        id="min-stock-select",
-                        allow_blank=False,
-                    )
-                    yield Select(
-                        [("All", "")],
-                        value="",
-                        id="package-select",
-                        allow_blank=False,
-                    )
-
-            yield Label("", id="results-count")
-
-            with Container(id="results-section"):
-                yield DataTable(id="results-table", cursor_type="row")
-
-            with Vertical(id="detail-section"):
-                with Horizontal(id="detail-content"):
-                    with Container(id="detail-image-wrap"):
-                        yield TIImage(id="detail-image")
-                        yield HalfcellImage(id="detail-skeleton")
-                    with Vertical(id="detail-info"):
-                        with Horizontal(classes="detail-row"):
-                            yield Label("", id="detail-part", classes="detail-left")
-                            yield Label("", id="detail-lcsc", classes="detail-right")
-                        with Horizontal(classes="detail-row"):
-                            yield Label("", id="detail-brand", classes="detail-left")
-                            yield Label("", id="detail-package", classes="detail-right")
-                        with Horizontal(classes="detail-row"):
-                            yield Label("", id="detail-price", classes="detail-left")
-                            yield Label("", id="detail-stock", classes="detail-right")
-                        yield Label("", id="detail-desc")
-                        with Horizontal(id="detail-buttons"):
-                            yield Button("Import", id="detail-import-btn", variant="success", disabled=True)
-                            yield Button("Datasheet", id="detail-datasheet-btn", disabled=True)
-                            yield Button("LCSC", id="detail-lcsc-btn", disabled=True)
-
-            with Vertical(id="import-section"):
-                with Horizontal(id="import-row-1"):
-                    _select_global = self._use_global or not self._project_dir
-                    yield RadioButton(
-                        f"Proj [b]{self._project_dir or 'n/a'}[/b]",
-                        value=not _select_global,
-                        id="dest-project",
-                    )
-                with Horizontal(id="import-row-2"):
-                    yield RadioButton(
-                        self._global_label(self._global_lib_dir),
-                        value=_select_global,
-                        id="dest-global",
-                    )
-                    yield Button("\u2026", id="global-browse-btn")
-                    yield Button("\u2715", id="global-reset-btn")
-                with Horizontal(id="import-row-3"):
-                    yield Label("Lib", id="lib-name-label")
-                    yield Input(value=self._lib_name, id="lib-name-input")
-                    yield Label("KiCad", id="kicad-version-label")
-                    yield Select(
-                        [(f"v{v}", v) for v in sorted(SUPPORTED_VERSIONS, reverse=True)],
-                        value=self._kicad_version,
-                        id="kicad-version-select",
-                        allow_blank=False,
-                    )
-
-            with Container(id="status-section"):
-                yield RichLog(id="status-log", highlight=True, markup=True)
-
-        yield OptionList(id="category-suggestions")
-        yield Footer()
-
-    def on_mount(self):
-        """Set up the results table columns."""
-        table = self.query_one("#results-table", DataTable)
-        table.add_columns("LCSC", "Type", "Price", "Stock", "Part", "Package", "Description")
-        if not self._project_dir:
-            self.query_one("#dest-project", RadioButton).disabled = True
-        self.query_one("#dest-global", RadioButton).tooltip = self._global_lib_dir
-        self._update_version_visibility()
-        self.query_one("#search-input", Input).focus()
-
-    def _log(self, msg: str):
-        """Write a message to the status log."""
-        log = self.query_one("#status-log", RichLog)
-        log.write(msg)
-
-    def _handle_ssl_cert_error(self):
-        """Handle an SSLCertError from a worker thread.
-
-        On first call, pushes a modal warning screen and blocks the worker
-        until the user dismisses it.  On subsequent calls, silently enables
-        unverified SSL (the user has already been warned).
-        """
-        if not self._ssl_warning_shown:
-            self._ssl_warning_shown = True
-            event = threading.Event()
-
-            def _on_dismiss(result):
-                event.set()
-
-            self.app.call_from_thread(self.push_screen, SSLWarningScreen(), _on_dismiss)
-            event.wait()
-            self.app.call_from_thread(
-                self._log,
-                "[yellow]TLS certificate verification disabled for this session.[/yellow]",
-            )
-        api.allow_unverified_ssl()
-
-    # --- Search ---
-
-    def on_key(self, event):
-        """Hide suggestions on Escape or Tab."""
-        if event.key == "escape" or event.key == "tab":
-            self._hide_suggestions()
-
-    def on_input_submitted(self, event: Input.Submitted):
-        """Handle Enter key in inputs."""
-        if event.input.id == "search-input":
-            self._hide_suggestions()
-            self._do_search()
-        elif event.input.id == "lib-name-input":
-            self._persist_lib_name()
-
-    def on_input_changed(self, event: Input.Changed):
-        """Show category suggestions as user types in search."""
-        if event.input.id != "search-input":
-            return
-        text = event.value.strip().lower()
-        suggestions = self.query_one("#category-suggestions", OptionList)
-        if len(text) < 2:
-            self._hide_suggestions()
-            return
-        # Match at word boundaries
-        pattern = re.compile(r"\b" + re.escape(text), re.IGNORECASE)
-        matches = [c for c in CATEGORIES if pattern.search(c)]
-        if matches and len(matches) <= 20:
-            if len(matches) == 1 and matches[0].lower() == text:
-                self._hide_suggestions()
-            else:
-                suggestions.clear_options()
-                for m in matches:
-                    suggestions.add_option(m)
-                suggestions.add_class("visible")
-        else:
-            self._hide_suggestions()
-
-    def on_option_list_option_selected(self, event: OptionList.OptionSelected):
-        """Append selected category to search input."""
-        if event.option_list.id == "category-suggestions":
-            search_input = self.query_one("#search-input", Input)
-            current = search_input.value.strip()
-            category = str(event.option.prompt)
-            # Remove words that are part of the category match
-            cat_lower = category.lower()
-            remaining = [w for w in current.split() if w.lower() not in cat_lower.lower()]
-            if remaining:
-                new_value = " ".join(remaining) + " " + category
-            else:
-                new_value = category
-            search_input.value = new_value + " "
-            self._hide_suggestions()
-            search_input.focus()
-            self.set_timer(0.05, lambda: self._deselect_search(len(new_value) + 1))
-
-    def _deselect_search(self, pos: int):
-        """Move cursor to end without selection after a brief delay."""
-        search_input = self.query_one("#search-input", Input)
-        from textual.widgets._input import Selection
-
-        search_input.selection = Selection(pos, pos)
-        search_input.cursor_position = pos
-
-    def _hide_suggestions(self):
-        """Hide the category suggestions dropdown."""
-        suggestions = self.query_one("#category-suggestions", OptionList)
-        suggestions.remove_class("visible")
-
-    def _insert_symbol(self, char: str) -> None:
-        """Insert *char* at the current cursor position in the search input."""
-        search_input = self.query_one("#search-input", Input)
-        pos = search_input.cursor_position
-        search_input.value = search_input.value[:pos] + char + search_input.value[pos:]
-        search_input.cursor_position = pos + len(char)
-        search_input.focus()
-
-    def on_input_blurred(self, event: Input.Blurred):
-        """Persist lib name when input loses focus."""
-        if event.input.id == "lib-name-input":
-            self._persist_lib_name()
-
-    def _persist_lib_name(self):
-        """Save the library name if it changed."""
-        new_name = self.query_one("#lib-name-input", Input).value.strip()
-        if new_name and new_name != self._lib_name:
-            self._lib_name = new_name
-            config = load_config()
-            config["lib_name"] = new_name
-            save_config(config)
-        elif not new_name:
-            self.query_one("#lib-name-input", Input).value = self._lib_name
-
-    def _persist_destination(self, use_global: bool):
-        """Save the destination choice to config."""
-        config = load_config()
-        config["use_global"] = use_global
-        save_config(config)
-
-    @staticmethod
-    def _global_label(path: str, max_len: int = 50) -> str:
-        """Return a truncated label for the global destination radio button."""
-        if len(path) <= max_len:
-            return f"Global [b]{path}[/b]"
-        keep = max_len - 3  # room for ellipsis
-        left = keep // 2
-        right = keep - left
-        truncated = path[:left] + "\u2026" + path[-right:]
-        return f"Global [b]{truncated}[/b]"
-
-    def _update_global_button(self, path: str) -> None:
-        """Update the global radio button label and tooltip."""
-        btn = self.query_one("#dest-global", RadioButton)
-        btn.label = self._global_label(path)
-        btn.tooltip = path
-
-    def _update_version_visibility(self):
-        """Show KiCad version dropdown only when using the default 3rd-party directory."""
-        config = load_config()
-        custom = config.get("global_lib_dir", "") or self._global_lib_dir_override
-        show = not custom
-        self.query_one("#kicad-version-label", Label).display = show
-        self.query_one("#kicad-version-select", Select).display = show
-
-    def _on_global_browse_result(self, path: str):
-        """Handle result from PathInputScreen."""
-        if not path:
-            return
-        config = load_config()
-        config["global_lib_dir"] = path
-        save_config(config)
-        self._global_lib_dir = path
-        self._global_lib_dir_override = ""
-        self._update_global_button(self._global_lib_dir)
-        self._update_version_visibility()
-
-    def _reset_global_dir(self):
-        """Clear the custom global library directory and revert to default."""
-        config = load_config()
-        config["global_lib_dir"] = ""
-        save_config(config)
-        self._global_lib_dir_override = ""
-        self._global_lib_dir = get_global_lib_dir(self._get_kicad_version())
-        self._update_global_button(self._global_lib_dir)
-        self._update_version_visibility()
-
-    def on_button_pressed(self, event: Button.Pressed):
-        """Handle button clicks."""
-        self._hide_suggestions()
-        button_id = event.button.id
-        if button_id == "search-btn":
-            self._do_search()
-        elif button_id == "btn-ohm":
-            self._insert_symbol("Ω")
-        elif button_id == "btn-micro":
-            self._insert_symbol("μ")
-        elif button_id == "detail-import-btn":
-            self._do_import_action()
-        elif button_id == "detail-datasheet-btn":
-            if self._datasheet_url:
-                webbrowser.open(self._datasheet_url)
-        elif button_id == "detail-lcsc-btn":
-            if self._lcsc_page_url:
-                webbrowser.open(self._lcsc_page_url)
-        elif button_id == "global-browse-btn":
-            self.push_screen(PathInputScreen(), self._on_global_browse_result)
-        elif button_id == "global-reset-btn":
-            self._reset_global_dir()
-
-    def on_radio_button_changed(self, event: RadioButton.Changed):
-        """Manual mutual exclusion for standalone destination radio buttons."""
-        if self._toggling_dest:
-            return
-        if event.radio_button.id not in ("dest-project", "dest-global"):
-            return
-        self._toggling_dest = True
-        try:
-            other_id = "dest-global" if event.radio_button.id == "dest-project" else "dest-project"
-            other = self.query_one(f"#{other_id}", RadioButton)
-            if event.value:
-                other.value = False
-            elif not other.value:
-                event.radio_button.value = True
-        finally:
-            self._toggling_dest = False
-        if event.value:
-            self._persist_destination(event.radio_button.id == "dest-global")
-            if self._search_results:
-                self._refresh_imported_ids()
-                self._repopulate_results()
-
-    def action_focus_search(self):
-        """Focus the search input."""
-        self.query_one("#search-input", Input).focus()
-
-    def action_do_search(self):
-        self._do_search()
-
-    def action_gallery(self):
-        """Open gallery view."""
-        if self._search_results:
-            idx = max(0, self._selected_index)
-            self.push_screen(GalleryScreen(self._search_results, idx), self._on_gallery_return)
-
-    def on_click(self, event):
-        """Handle clicks."""
-        widget = event.widget
-        # Hide suggestions when clicking outside them
-        suggestions = self.query_one("#category-suggestions", OptionList)
-        if widget is not suggestions:
-            self._hide_suggestions()
-        # Open gallery when thumbnail is clicked
-        wrap = self.query_one("#detail-image-wrap")
-        if widget is wrap or widget in wrap.query("*"):
-            self.action_gallery()
-
-    def _on_gallery_return(self, index: int):
-        """Update table selection to match gallery position."""
-        table = self.query_one("#results-table", DataTable)
-        if 0 <= index < len(self._search_results):
-            self._selected_index = -1  # Force detail refresh
-            table.move_cursor(row=index)
-            self._show_detail(index)
-
-    def _start_search_pulse(self):
-        """Animate dots on the search button."""
-        self._pulse_phase = 0
-        btn = self.query_one("#search-btn", Button)
-        btn.label = "\u00b7"
-        btn.disabled = True
-        self._pulse_timer = self.set_interval(0.3, self._on_pulse_tick)
-
-    def _on_pulse_tick(self):
-        """Cycle through dot animation."""
-        self._pulse_phase = (self._pulse_phase + 1) % 3
-        self.query_one("#search-btn", Button).label = "\u00b7" * (self._pulse_phase + 1)
-
-    def _stop_search_pulse(self):
-        """Stop animation and restore button."""
-        if self._pulse_timer:
-            self._pulse_timer.stop()
-            self._pulse_timer = None
-        btn = self.query_one("#search-btn", Button)
-        btn.label = "Search"
-        btn.disabled = False
-
-    def _start_skeleton(self):
-        """Start skeleton overlay animation, clear main image."""
-        self._stop_skeleton()
-        self._skeleton_phase = 0
-        self.query_one("#detail-image", TIImage).image = None
-        skeleton = self.query_one("#detail-skeleton", HalfcellImage)
-        skeleton.image = make_skeleton_frame(100, 100, 0)
-        skeleton.display = True
-        self._skeleton_timer = self.set_interval(1 / 15, self._on_skeleton_tick)
-
-    def _on_skeleton_tick(self):
-        """Advance skeleton shimmer."""
-        if not self._skeleton_timer:
-            return
-        self._skeleton_phase = (self._skeleton_phase + 5) % 100
-        self.query_one("#detail-skeleton", HalfcellImage).image = make_skeleton_frame(100, 100, self._skeleton_phase)
-
-    def _stop_skeleton(self):
-        """Stop skeleton animation, hide overlay."""
-        if self._skeleton_timer:
-            self._skeleton_timer.stop()
-            self._skeleton_timer = None
-        self.query_one("#detail-skeleton", HalfcellImage).display = False
-
-    @work(thread=True)
-    def _do_search(self):
-        """Perform the search in a background thread."""
-        search_input = self.query_one("#search-input", Input)
-        keyword = search_input.value.strip()
-        if not keyword:
-            return
-
-        self.app.call_from_thread(self._log, f'Searching for "{keyword}"...')
-        self.app.call_from_thread(self._start_search_pulse)
-
-        try:
-            try:
-                result = search_components_cn(keyword, page_size=100)
-            except SSLCertError:
-                self._handle_ssl_cert_error()
-                result = search_components_cn(keyword, page_size=100)
-
-            results = result["results"]
-
-            results.sort(key=lambda r: r["stock"] or 0, reverse=True)
-
-            self._raw_search_results = results
-            self._sort_col = 3  # sorted by stock
-            self._sort_ascending = False
-
-            self.app.call_from_thread(self._clear_detail)
-            self.app.call_from_thread(self._populate_package_choices)
-            self.app.call_from_thread(self._apply_filters)
-            self.app.call_from_thread(
-                self._log,
-                f"  {result['total']} total results, showing {len(self._search_results)}",
-            )
-            self.app.call_from_thread(self._refresh_imported_ids)
-            self.app.call_from_thread(self._update_sort_indicators)
-            self.app.call_from_thread(self._repopulate_results)
-
-        except APIError as e:
-            self.app.call_from_thread(self._log, f"[red]Search error: {e}[/red]")
-        except Exception as e:
-            self.app.call_from_thread(self._log, f"[red]Error: {type(e).__name__}: {e}[/red]")
-        finally:
-            self.app.call_from_thread(self._stop_search_pulse)
-
-    # --- Filtering ---
-
-    def _get_type_filter(self) -> str:
-        """Return the selected type filter value ('Basic', 'Extended', or '')."""
-        type_filter = self.query_one("#type-filter", RadioSet)
-        if type_filter.pressed_index == 1:
-            return "Basic"
-        elif type_filter.pressed_index == 2:
-            return "Extended"
-        return ""
-
-    def _get_min_stock(self) -> int:
-        """Return the minimum stock threshold from the dropdown."""
-        select = self.query_one("#min-stock-select", Select)
-        val = select.value
-        return val if isinstance(val, int) else 0
-
-    def _get_package_filter(self) -> str:
-        """Return the selected package filter value."""
-        select = self.query_one("#package-select", Select)
-        val = select.value
-        return val if isinstance(val, str) else ""
-
-    def _populate_package_choices(self):
-        """Populate the package dropdown from current raw results."""
-        packages = sorted({r.get("package", "") for r in self._raw_search_results if r.get("package")})
-        options = [("All", "")] + [(p, p) for p in packages]
-        select = self.query_one("#package-select", Select)
-        select.set_options(options)
-
-    def _apply_filters(self):
-        """Apply type, stock, and package filters to _raw_search_results."""
-        filtered = filter_by_type(self._raw_search_results, self._get_type_filter())
-        filtered = filter_by_min_stock(filtered, self._get_min_stock())
-        pkg = self._get_package_filter()
-        if pkg:
-            filtered = [r for r in filtered if r.get("package") == pkg]
-        self._search_results = filtered
-
-    def on_select_changed(self, event: Select.Changed):
-        """Re-filter when min-stock or package selection changes, update path on version change."""
-        if event.select.id in ("min-stock-select", "package-select"):
-            if self._raw_search_results:
-                self._apply_filters()
-                self._repopulate_results()
-        elif event.select.id == "kicad-version-select":
-            config = load_config()
-            if not config.get("global_lib_dir", "") and not self._global_lib_dir_override:
-                version = self._get_kicad_version()
-                self._global_lib_dir = get_global_lib_dir(version)
-                self._update_global_button(self._global_lib_dir)
-
-    def on_radio_set_changed(self, event: RadioSet.Changed):
-        """Re-filter when type filter changes."""
-        if event.radio_set.id == "type-filter":
-            if self._raw_search_results:
-                self._apply_filters()
-                self._repopulate_results()
-
-    def _refresh_imported_ids(self):
-        """Scan the symbol library for the currently selected destination."""
-        import re as _re
-
-        self._imported_ids = set()
-        lib_name = self._lib_name
-        use_global = self.query_one("#dest-global", RadioButton).value
-        if use_global:
-            lib_dir = self._global_lib_dir
-        else:
-            lib_dir = self._project_dir
-        if not lib_dir:
-            return
-        p = os.path.join(lib_dir, f"{lib_name}.kicad_sym")
-        try:
-            if os.path.exists(p):
-                with open(p, encoding="utf-8") as f:
-                    for match in _re.finditer(r'\(property "LCSC" "(C\d+)"', f.read()):
-                        self._imported_ids.add(match.group(1))
-        except (PermissionError, OSError):
-            pass
-
-    def _repopulate_results(self):
-        """Repopulate the DataTable from search results."""
-        table = self.query_one("#results-table", DataTable)
-        table.clear()
-        reselect_idx = -1
-        for i, r in enumerate(self._search_results):
-            lcsc = r["lcsc"]
-            if self._selected_result and lcsc == self._selected_result["lcsc"]:
-                reselect_idx = i
-            prefix = "\u2713 " if lcsc in self._imported_ids else ""
-            price_str = f"\u00a5{r['price']:.4f}" if r["price"] else "N/A"
-            stock_str = f"{r['stock']:,}" if r["stock"] else "N/A"
-            table.add_row(
-                prefix + lcsc,
-                r["type"],
-                price_str,
-                stock_str,
-                r["model"],
-                r.get("package", ""),
-                r.get("description", ""),
-            )
-        self._update_results_count()
-        if reselect_idx >= 0:
-            self._selected_index = reselect_idx
-            table.move_cursor(row=reselect_idx)
-        elif len(self._search_results) == 1:
-            table.move_cursor(row=0)
-            self._show_detail(0)
-        elif self._selected_result:
-            self._clear_detail()
-
-    def _update_results_count(self):
-        """Update the results count label."""
-        shown = len(self._search_results)
-        total = len(self._raw_search_results)
-        label = self.query_one("#results-count", Label)
-        if total == 0:
-            label.update("")
-        elif shown == total:
-            label.update(f"{total} {'result' if total == 1 else 'results'}")
-        else:
-            label.update(f"{shown} of {total} {'result' if total == 1 else 'results'}")
-
-    # --- Sorting ---
-
-    def on_data_table_header_selected(self, event: DataTable.HeaderSelected):
-        """Sort by clicked column."""
-        col_idx = event.column_index
-        if col_idx == self._sort_col:
-            self._sort_ascending = not self._sort_ascending
-        else:
-            self._sort_col = col_idx
-            self._sort_ascending = col_idx not in (2, 3)
-
-        key_map = {
-            0: lambda r: r.get("lcsc", ""),
-            1: lambda r: r.get("type", ""),
-            2: lambda r: r.get("price") or 0,
-            3: lambda r: r.get("stock") or 0,
-            4: lambda r: r.get("model", "").lower(),
-            5: lambda r: r.get("package", "").lower(),
-            6: lambda r: r.get("description", "").lower(),
-        }
-        key_fn = key_map.get(col_idx)
-        if key_fn:
-            self._search_results.sort(key=key_fn, reverse=not self._sort_ascending)
-            self._update_sort_indicators()
-            self._repopulate_results()
-
-    def _update_sort_indicators(self):
-        """Update column headers with sort direction arrows."""
-        table = self.query_one("#results-table", DataTable)
-        col_keys = list(table.columns.keys())
-        for i, key in enumerate(col_keys):
-            name = self._col_names[i]
-            if i == self._sort_col:
-                arrow = "\u25b2" if self._sort_ascending else "\u25bc"
-                table.columns[key].label = f"{name} {arrow}"
-            else:
-                table.columns[key].label = name
-
-    # --- Selection ---
-
-    def _clear_detail(self):
-        """Clear the detail panel when nothing is selected."""
-        self._selected_result = None
-        self._selected_index = -1
-        self._stop_skeleton()
-        self._image_request_id += 1  # cancel any in-flight image fetch
-        self.query_one("#detail-part", Label).update("")
-        self.query_one("#detail-lcsc", Label).update("")
-        self.query_one("#detail-brand", Label).update("")
-        self.query_one("#detail-package", Label).update("")
-        self.query_one("#detail-price", Label).update("")
-        self.query_one("#detail-stock", Label).update("")
-        self.query_one("#detail-desc", Label).update("")
-        self.query_one("#detail-image", TIImage).image = None
-        self._datasheet_url = ""
-        self._lcsc_page_url = ""
-        self.query_one("#detail-import-btn", Button).disabled = True
-        self.query_one("#detail-datasheet-btn", Button).disabled = True
-        self.query_one("#detail-lcsc-btn", Button).disabled = True
-
-    def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted):
-        """Update detail when cursor moves."""
-        self._show_detail(event.cursor_row)
-
-    def on_data_table_row_selected(self, event: DataTable.RowSelected):
-        """Handle row selection in results table."""
-        self._show_detail(event.cursor_row)
-
-    def _show_detail(self, row_idx: int):
-        """Update the detail panel for the given row."""
-        if row_idx < 0 or row_idx >= len(self._search_results):
-            return
-        r = self._search_results[row_idx]
-        if self._selected_result and r["lcsc"] == self._selected_result["lcsc"]:
-            self._selected_index = row_idx  # update index (may have shifted)
-            return
-        self._selected_index = row_idx
-        self._selected_result = r
-
-        # Update detail fields
-        self.query_one("#detail-part", Label).update(f"Part [b]{r['model']}[/b]")
-        self.query_one("#detail-lcsc", Label).update(f"LCSC [b]{r['lcsc']}[/b]  ({r['type']})")
-        self.query_one("#detail-brand", Label).update(f"Brand [b]{r['brand']}[/b]")
-        self.query_one("#detail-package", Label).update(f"Package [b]{r['package']}[/b]")
-        price_str = f"${r['price']:.4f}" if r["price"] else "N/A"
-        stock_str = f"{r['stock']:,}" if r["stock"] else "N/A"
-        self.query_one("#detail-price", Label).update(f"Price [b]{price_str}[/b]")
-        self.query_one("#detail-stock", Label).update(f"Stock [b]{stock_str}[/b]")
-        self.query_one("#detail-desc", Label).update(r.get("description", ""))
-
-        # URLs
-        self._datasheet_url = r.get("datasheet", "")
-        self._lcsc_page_url = r.get("url", "")
-        self.query_one("#detail-datasheet-btn", Button).disabled = not self._datasheet_url
-        self.query_one("#detail-lcsc-btn", Button).disabled = not self._lcsc_page_url
-        self.query_one("#detail-import-btn", Button).disabled = False
-
-        # Fetch image
-        self._image_request_id += 1
-        request_id = self._image_request_id
-        image_url = r.get("image_url", "")
-        lcsc_url = r.get("url", "")
-        fetch_url = image_url if image_url else lcsc_url
-        if fetch_url:
-            self._start_skeleton()
-            self._fetch_detail_image(fetch_url, request_id)
-        else:
-            self._stop_skeleton()
-            self.query_one("#detail-image", TIImage).image = make_no_image(100, 100)
-
-    @work(thread=True)
-    def _fetch_detail_image(self, lcsc_url: str, request_id: int):
-        """Fetch product image in background."""
-        img_data = None
-        try:
-            try:
-                img_data = fetch_product_image(lcsc_url)
-            except SSLCertError:
-                self._handle_ssl_cert_error()
-                img_data = fetch_product_image(lcsc_url)
-        except Exception:
-            pass
-        self.call_from_thread(self._set_detail_image, img_data, request_id)
-
-    def _set_detail_image(self, img_data: bytes | None, request_id: int):
-        """Set the detail image (called on main thread)."""
-        if self._image_request_id != request_id:
-            return
-        self._stop_skeleton()
-        img = pil_from_bytes(img_data)
-        if img is None:
-            img = make_no_image(100, 100)
-        self.query_one("#detail-image", TIImage).image = img
-
-    # --- Import ---
-
-    def _confirm_metadata(self, metadata: dict) -> dict | None:
-        """Show the metadata edit screen and block until dismissed.
-
-        Called from a worker thread; uses call_from_thread + threading.Event
-        to push a modal screen and wait for the result.
-        """
-        event = threading.Event()
-        result_holder: list = []
-
-        def _on_dismiss(result):
-            result_holder.append(result)
-            event.set()
-
-        self.app.call_from_thread(self.push_screen, MetadataEditScreen(metadata), _on_dismiss)
-        event.wait()
-        return result_holder[0] if result_holder else None
-
-    def _do_import_action(self):
-        """Start the import process."""
-        self._persist_lib_name()
-
-        if not self._selected_result:
-            self._log("[red]Error: Select a search result first[/red]")
-            return
-
-        lcsc_id = self._selected_result["lcsc"]
-
-        use_global = self.query_one("#dest-global", RadioButton).value
-        kicad_version = self._get_kicad_version()
-
-        if use_global:
-            lib_dir = self._global_lib_dir
-        else:
-            lib_dir = self._project_dir
-            if not lib_dir:
-                self._log("[red]Error: No project directory. Use Global destination.[/red]")
-                return
-
-        search_result = self._selected_result
-
-        self.query_one("#detail-import-btn", Button).disabled = True
-        self._run_import(lcsc_id, lib_dir, use_global, kicad_version, search_result)
-
-    def _get_kicad_version(self) -> int:
-        """Return the selected KiCad version from the dropdown."""
-        select = self.query_one("#kicad-version-select", Select)
-        val = select.value
-        return val if isinstance(val, int) else DEFAULT_KICAD_VERSION
-
-    def _confirm_overwrite(self, name: str, existing: list[str]) -> bool:
-        """Show a confirmation screen when files already exist.
-
-        Called from a worker thread; uses call_from_thread + threading.Event
-        to push a modal screen and wait for the result.
-        """
-        event = threading.Event()
-        result_holder: list = []
-
-        items = ", ".join(existing)
-        msg = f"'{name}' already exists ({items}). Overwrite?"
-
-        def _on_dismiss(confirmed):
-            result_holder.append(confirmed)
-            event.set()
-
-        from textual.screen import Screen as _Screen
-        from textual.widgets import Button as _Button
-        from textual.widgets import Static as _Static
-
-        class _ConfirmScreen(_Screen):
-            CSS = """
-            _ConfirmScreen {
-                align: center middle;
-                background: rgba(0, 0, 0, 0.85);
-            }
-            #confirm-dialog {
-                width: 60;
-                height: auto;
-                max-height: 10;
-                background: #1a1a1a;
-                border: solid #ff6600;
-                padding: 1 2;
-            }
-            #confirm-msg { color: #cccccc; margin: 1 0; }
-            #confirm-buttons { height: 1; margin-top: 1; }
-            #confirm-buttons Button { margin-right: 1; }
-            """
-
-            def compose(self_screen):
-                with Vertical(id="confirm-dialog"):
-                    yield _Static(msg, id="confirm-msg")
-                    with Horizontal(id="confirm-buttons"):
-                        yield _Button("Yes", id="confirm-yes", variant="warning")
-                        yield _Button("No", id="confirm-no")
-
-            def on_button_pressed(self_screen, btn_event: _Button.Pressed):
-                self_screen.dismiss(btn_event.button.id == "confirm-yes")
-
-        self.app.call_from_thread(self.push_screen, _ConfirmScreen(), _on_dismiss)
-        event.wait()
-        return bool(result_holder and result_holder[0])
-
-    @work(thread=True)
-    def _run_import(self, lcsc_id: str, lib_dir: str, use_global: bool, kicad_version: int, search_result=None):
-        """Run the import in a background thread."""
-        try:
-            try:
-                self._do_import(lcsc_id, lib_dir, use_global, kicad_version, search_result)
-            except SSLCertError:
-                self._handle_ssl_cert_error()
-                self._do_import(lcsc_id, lib_dir, use_global, kicad_version, search_result)
-        except APIError as e:
-            self.app.call_from_thread(self._log, f"[red]API Error: {e}[/red]")
-        except Exception as e:
-            self.app.call_from_thread(self._log, f"[red]Error: {e}[/red]")
-            self.app.call_from_thread(self._log, traceback.format_exc())
-        finally:
-            self.app.call_from_thread(self.query_one("#detail-import-btn", Button).__setattr__, "disabled", False)
-
-    def _do_import(self, lcsc_id: str, lib_dir: str, use_global: bool, kicad_version: int, search_result=None):
-        """Execute the import process."""
-        lib_name = self._lib_name
-
-        def log(msg):
-            self.app.call_from_thread(self._log, msg)
-
-        result = import_component(
-            lcsc_id,
-            lib_dir,
-            lib_name,
-            overwrite=False,
-            use_global=use_global,
-            log=log,
-            kicad_version=kicad_version,
-            search_result=search_result,
-            confirm_metadata=self._confirm_metadata,
-            confirm_overwrite=self._confirm_overwrite,
-        )
-
-        if result is None:
-            log("Import cancelled.")
-            return
-
-        title = result["title"]
-        name = result["name"]
-        log(f"\n[green bold]Done! '{title}' imported as {lib_name}:{name}[/green bold]")
-        self.app.call_from_thread(self._persist_destination, use_global)
-        self.app.call_from_thread(self._refresh_imported_ids)
-        self.app.call_from_thread(self._repopulate_results)
