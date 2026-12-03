@@ -364,6 +364,8 @@ LOGICIELS_OPTS = [
 "EPANET / HEC-RAS",
 "ImageJ / OriginPro",
 ]
+if "cat_spec" not in st.session_state:
+    st.session_state.cat_spec = None
 if "mode" not in st.session_state:
     st.session_state.mode = "accueil"
 if "step" not in st.session_state:
@@ -387,7 +389,7 @@ if st.session_state.mode == "accueil":
         st.rerun()
 
     import base64, glob, os
-    matches = glob.glob(r"D:\HP\Documents\sponsor_gt*")
+    matches = glob.glob(os.path.join(os.path.dirname(__file__), "sponsor_gt*"))
     if matches:
         logo_path = matches[0]
         ext = os.path.splitext(logo_path)[1].lower().lstrip(".")
@@ -763,6 +765,8 @@ LOGICIELS_OPTS = [
 "EPANET / HEC-RAS",
 "ImageJ / OriginPro",
 ]
+if "cat_spec" not in st.session_state:
+    st.session_state.cat_spec = None
 if "mode" not in st.session_state:
     st.session_state.mode = "accueil"
 if "step" not in st.session_state:
@@ -774,7 +778,7 @@ def reset_app():
     st.session_state.step = 1
     st.session_state.answers = {}
 if st.session_state.mode == "catalogue":
-    if st.session_state.cat_spec is None:
+    if st.session_state.get("cat_spec") is None:
         if st.button("🏠 Accueil"):
             reset_app()
             st.rerun()
@@ -799,7 +803,7 @@ if st.session_state.mode == "catalogue":
                     st.session_state.cat_sem = None
                     st.rerun()
     else:
-        spec = st.session_state.cat_spec
+        spec = st.session_state.get("cat_spec")
         data = SPECIALITES_UMMTO[spec]
         if st.session_state.cat_sem is not None:
             if st.button("⬅️ Retour"):
