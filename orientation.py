@@ -389,7 +389,7 @@ if st.session_state.mode == "accueil":
         st.rerun()
 
     import base64, glob, os
-    matches = glob.glob(r"D:\HP\Documents\sponsor_gt*")
+    matches = glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sponsor_gt*"))
     if matches:
         logo_path = matches[0]
         ext = os.path.splitext(logo_path)[1].lower().lstrip(".")
