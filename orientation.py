@@ -389,7 +389,7 @@ if st.session_state.mode == "accueil":
         st.rerun()
 
     import base64, glob, os
-    matches = glob.glob(os.path.join(os.path.dirname(__file__), "sponsor_gt*"))
+    matches = glob.glob(r"D:\HP\Documents\sponsor_gt*")
     if matches:
         logo_path = matches[0]
         ext = os.path.splitext(logo_path)[1].lower().lstrip(".")
@@ -404,33 +404,100 @@ if st.session_state.mode == "accueil":
             95%  {{ clip-path: inset(0 0 0 100%); opacity: 0.2; }}
             100% {{ clip-path: inset(0 100% 0 0); opacity: 0; }}
         }}
-        .sponsor-wrap {{
+        @keyframes clignoteIcon {{
+            0%, 100% {{ opacity: 1; transform: scale(1); }}
+            50%      {{ opacity: 0.22; transform: scale(0.88); }}
+        }}
+        .sponsor-section {{
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            margin-top: 34px;
+            margin-top: 32px;
         }}
         .sponsor-label {{
             font-size: 0.85rem;
             letter-spacing: 2px;
             text-transform: uppercase;
             color: #6b7280;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
             font-weight: 600;
         }}
+        .sponsor-row {{
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 26px;
+            flex-wrap: wrap;
+        }}
         .sponsor-logo {{
-            width: 150px;
-            height: 150px;
+            width: 145px;
+            height: 145px;
             object-fit: contain;
             border-radius: 22px;
             box-shadow: 0 8px 24px rgba(0,0,0,0.18);
             animation: balayageGT 5.5s ease-in-out infinite;
         }}
+        .contact-list {{
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+        }}
+        .contact-item {{
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none !important;
+            color: inherit !important;
+            font-size: 0.96rem;
+            font-weight: 500;
+        }}
+        .contact-item:hover .contact-text {{
+            text-decoration: underline;
+            color: #2563eb;
+        }}
+        .contact-icon {{
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+            animation: clignoteIcon 1.8s ease-in-out infinite;
+        }}
+        .icon-d2 {{ animation-delay: 0.4s; }}
+        .icon-d3 {{ animation-delay: 0.8s; }}
+        .contact-text {{
+            white-space: nowrap;
+        }}
         </style>
-        <div class="sponsor-wrap">
+        <div class="sponsor-section">
             <div class="sponsor-label">CLUB GEEK TRONIC</div>
-            <img class="sponsor-logo" src="data:image/{mime};base64,{b64}" alt="Sponsor GeekTronic Club"/>
+            <div class="sponsor-row">
+                <img class="sponsor-logo" src="data:image/{mime};base64,{b64}" alt="CLUB GEEK TRONIC"/>
+                <div class="contact-list">
+                    <a class="contact-item" href="https://www.instagram.com/geektroniclub.ummto?hvrq=MXF6Z2x1dWE0emhyOA==" target="_blank">
+                        <svg class="contact-icon" viewBox="0 0 24 24" fill="none">
+                            <rect x="2" y="2" width="20" height="20" rx="5" stroke="#E1306C" stroke-width="2.2"/>
+                            <circle cx="12" cy="12" r="4.5" stroke="#E1306C" stroke-width="2.2"/>
+                            <circle cx="17.5" cy="6.5" r="1.3" fill="#E1306C"/>
+                        </svg>
+                        <span class="contact-text">@geektroniclub.ummto</span>
+                    </a>
+                    <a class="contact-item" href="mailto:geektroniclub.ummto@gmail.com">
+                        <svg class="contact-icon icon-d2" viewBox="0 0 24 24" fill="none">
+                            <rect x="2" y="4" width="20" height="16" rx="3" stroke="#EA4335" stroke-width="2.2"/>
+                            <path d="M3 6l9 7 9-7" stroke="#EA4335" stroke-width="2.2" stroke-linecap="round"/>
+                        </svg>
+                        <span class="contact-text">geektroniclub.ummto@gmail.com</span>
+                    </a>
+                    <a class="contact-item" href="https://www.facebook.com/GeekTroniclub" target="_blank">
+                        <svg class="contact-icon icon-d3" viewBox="0 0 24 24" fill="none">
+                            <rect x="2" y="2" width="20" height="20" rx="5" fill="#1877F2"/>
+                            <path d="M15.5 12.5h-2.2V20h-3.1v-7.5H8.5V9.8h1.7V8.1c0-2.1 1.2-3.4 3.5-3.4h2.1v2.6h-1.3c-1 0-1.2.4-1.2 1.1v1.4h2.5l-.3 2.7z" fill="#FFFFFF"/>
+                        </svg>
+                        <span class="contact-text">Club Geek Tronic UMMTO</span>
+                    </a>
+                </div>
+            </div>
         </div>
         """, unsafe_allow_html=True)
 
