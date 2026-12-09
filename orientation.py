@@ -474,7 +474,7 @@ if st.session_state.mode == "accueil":
             <div class="sponsor-row">
                 <img class="sponsor-logo" src="data:image/{mime};base64,{b64}" alt="CLUB GEEK TRONIC"/>
                 <div class="contact-list">
-                    <a class="contact-item" href="https://www.instagram.com/geektroniclub.ummto?hvrq=MXF6Z2x1dWE0emhyOA==" target="_blank">
+                    <a class="contact-item" href="https://instagram.com" target="_blank">
                         <svg class="contact-icon" viewBox="0 0 24 24" fill="none">
                             <rect x="2" y="2" width="20" height="20" rx="5" stroke="#E1306C" stroke-width="2.2"/>
                             <circle cx="12" cy="12" r="4.5" stroke="#E1306C" stroke-width="2.2"/>
@@ -489,7 +489,7 @@ if st.session_state.mode == "accueil":
                         </svg>
                         <span class="contact-text">geektroniclub.ummto@gmail.com</span>
                     </a>
-                    <a class="contact-item" href="https://www.facebook.com/GeekTroniclub" target="_blank">
+                    <a class="contact-item" href="https://facebook.com" target="_blank">
                         <svg class="contact-icon icon-d3" viewBox="0 0 24 24" fill="none">
                             <rect x="2" y="2" width="20" height="20" rx="5" fill="#1877F2"/>
                             <path d="M15.5 12.5h-2.2V20h-3.1v-7.5H8.5V9.8h1.7V8.1c0-2.1 1.2-3.4 3.5-3.4h2.1v2.6h-1.3c-1 0-1.2.4-1.2 1.1v1.4h2.5l-.3 2.7z" fill="#FFFFFF"/>
