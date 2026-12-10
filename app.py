@@ -151,7 +151,6 @@ SPECIALITES_UMMTO = {
         "domaines": ["Énergie électrique, haute tension et énergies renouvelables", "Robotique, capteurs et automatisation industrielle"],
         "hobbies": ["🔧 Bricolage, réparation d'appareils & mécanique"],
         "env": ["En usine / Site industriel (Production, maintenance, automatisation)", "Sur le terrain / Chantier (Suivi de travaux, installations électriques/solaires, barrages)"],
-Utilisez le code avec précaution.
 "l2_s3": [("Mathématiques 3", 3, "3h00"), ("Électrotechnique fondamentale 1", 3, "4h30"), ("Électronique fondamentale 1", 2, "4h30"), ("Informatique 3", 2, "3h00")],
 "l2_s4": [("Électrotechnique fondamentale 2", 3, "4h30"), ("Mesures électriques et magnétiques", 2, "4h30"), ("Logique combinatoire", 2, "3h00"), ("Méthodes numériques", 2, "3h00")],
 "l3_s5": [("Machines électriques", 3, "4h30"), ("Réseaux électriques", 3, "4h30"), ("Électronique de puissance", 3, "4h30")],
