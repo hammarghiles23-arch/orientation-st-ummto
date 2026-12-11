@@ -372,20 +372,20 @@ if "mode" not in st.session_state:
         st.session_state.mode = "accueil"
         st.session_state.step = 1
         st.session_state.answers = {}
-        if st.session_state.mode == "accueil":
-            st.title("🎓 Guide Orientation ST - UMMTO")
-            st.write("")
-            if st.button("🚀 Commencer mon orientation personnalisée", use_container_width=True):
-                st.session_state.mode = "test"
+if st.session_state.mode == "accueil":
+    st.title("🎓 Guide Orientation ST - UMMTO")
+    st.write("")
+    if st.button("🚀 Commencer mon orientation personnalisée", use_container_width=True):
+        st.session_state.mode = "test"
         st.session_state.step = 1
         st.rerun()
     st.write("")
     if st.button("📚 Connaître toutes les spécialités L2 ST (Catalogue UMMTO)", use_container_width=True):
         st.session_state.mode = "catalogue"
-    st.session_state.cat_spec = None
-    st.session_state.cat_rubrique = None
-    st.session_state.cat_sem = None
-    st.rerun()
+        st.session_state.cat_spec = None
+        st.session_state.cat_rubrique = None
+        st.session_state.cat_sem = None
+        st.rerun()
 elif st.session_state.mode == "catalogue":
     if st.session_state.cat_spec is None:
         if st.button("🏠 Accueil"):
