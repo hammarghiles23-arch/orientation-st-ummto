@@ -1408,6 +1408,8 @@ elif st.session_state.mode == "catalogue":
         st.info(f"💻 Logiciels recommandés : {data['logiciels']}")
 
 
+if st.session_state.mode == "test":
+    step = st.session_state.get("step", 1)
 if step <= TOTAL_STEPS:
 
 
