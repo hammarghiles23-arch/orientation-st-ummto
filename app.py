@@ -1153,97 +1153,279 @@ if st.session_state.mode == "accueil":
     st.markdown("---")
     st.markdown("### 📞 Contact & Club Scientifique")
     st.info("🏛️ **Club Scientifique Geek Tronic — UMMTO** (Campus Hasnaoua, Tizi-Ouzou)\n\n📧 **Email :** club.geektronic.ummto@gmail.com | 📱 **Instagram / Facebook :** @geektronic.ummto")
-elif st.session_state.mode == "catalogue":
-    if st.session_state.cat_spec is None:
-        if st.button("🏠 Accueil"):
-            reset_app()
-            st.rerun()
-st.header("📚 Spécialités L2 ST - UMMTO")
-st.caption("📊 Promotion L1 ST : ~2 000 à 2 100 inscrits • ~1 600 à 1 700 admis vers les 12 spécialités L2.")
-st.subheader("🏗️ Faculté de Génie de la Construction (FGC)")
-for spec, d in SPECIALITES_UMMTO.items():
-    if d["faculte"] == "FGC":
-        seuil_txt = f"Seuil estimé : {d['seuil']:.2f}/20" if d["seuil"] else "Sans condition"
-if st.button(f"🔹 {spec} - ({seuil_txt})", key=f"cat_{spec}", use_container_width=True):
-    st.session_state.cat_spec = spec
-st.session_state.cat_rubrique = None
-st.session_state.cat_sem = None
-st.rerun()
-st.subheader("⚡ Faculté du Génie Électrique et d'Informatique (FGEI)")
-for spec, d in SPECIALITES_UMMTO.items():
-    if d["faculte"] == "FGEI":
-        seuil_txt = f"Seuil estimé : {d['seuil']:.2f}/20" if d["seuil"] else "Sans condition"
-        if st.button(f"🔸 {spec} - ({seuil_txt})", key=f"cat_{spec}", use_container_width=True):
-            st.session_state.cat_spec = spec
-            st.session_state.cat_rubrique = None
-            st.session_state.cat_sem = None
-            st.rerun()
-else:
-    spec = st.session_state.cat_spec
-    data = SPECIALITES_UMMTO[spec]
-    if st.session_state.cat_sem is not None:
-        if st.button("⬅️ Retour"):
-            st.session_state.cat_sem = None
-            st.rerun()
-    elif st.session_state.cat_rubrique is not None:
-        if st.button("⬅️ Retour"):
-            st.session_state.cat_rubrique = None
-            st.rerun()
-    else:
-        if st.button("⬅️ Retour"):
-            st.session_state.cat_spec = None
-            st.rerun()
-    st.header(f"⚙️ {spec} ({data['faculte']})")
-    seuil_info = f"Seuil d'accès estimé UMMTO : {data['seuil']:.2f} / 20" if data["seuil"] else "Accès : Sans condition de classement"
-    st.markdown(f"{data['campus_detail']} | {seuil_info}")
-    if st.session_state.cat_rubrique is None:
-        if st.button("📘 Modules L2", use_container_width=True):
-            st.session_state.cat_rubrique = "L2"
-            st.session_state.cat_sem = None
-            st.rerun()
-        if st.button("📗 Modules L3", use_container_width=True):
-            st.session_state.cat_rubrique = "L3"
-            st.session_state.cat_sem = None
-            st.rerun()
-        if st.button("🎓 Choix de Master", use_container_width=True):
-            st.session_state.cat_rubrique = "MASTER"
-            st.session_state.cat_sem = None
-            st.rerun()
-    elif st.session_state.cat_rubrique == "L2":
-        if st.session_state.cat_sem is None:
-            if st.button("📅 Semestre 3 (S3)", use_container_width=True):
-                st.session_state.cat_sem = "l2_s3"
-                st.rerun()
-            if st.button("📅 Semestre 4 (S4)", use_container_width=True):
-                st.session_state.cat_sem = "l2_s4"
-                st.rerun()
-        else:
-            st.subheader("📅 Semestre 3 (S3)" if st.session_state.cat_sem == "l2_s3" else "📅 Semestre 4 (S4)")
-            st.table([{"Module": m, "Coeff.": c, "Heures / Semaine": h} for m, c, h in data[st.session_state.cat_sem]])
-    elif st.session_state.cat_rubrique == "L3":
-        if st.session_state.cat_sem is None:
-            if st.button("📅 Semestre 5 (S5)", use_container_width=True):
-                st.session_state.cat_sem = "l3_s5"
-                st.rerun()
-            if st.button("📅 Semestre 6 (S6)", use_container_width=True):
-                st.session_state.cat_sem = "l3_s6"
-                st.rerun()
-        else:
-            st.subheader("📅 Semestre 5 (S5)" if st.session_state.cat_sem == "l3_s5" else "📅 Semestre 6 (S6)")
-            st.table([{"Module": m, "Coeff.": c, "Heures / Semaine": h} for m, c, h in data[st.session_state.cat_sem]])
-    elif st.session_state.cat_rubrique == "MASTER":
-        st.subheader("🎓 Choix de Master officiels à l'UMMTO")
-        st.markdown(data["masters"])
-        st.subheader("🏭 Entreprises & Stages à Tizi-Ouzou")
-        st.markdown(data["stages_tizi"])
-        st.subheader("🏛️ Clubs scientifiques UMMTO conseillés")
-        st.markdown(data["clubs_ummto"])
-        st.info(f"💻 Logiciels recommandés : {data['logiciels']}")
-if st.session_state.mode == "test":
-    step = st.session_state.step
-ans = st.session_state.answers
-is_new_bac = (ans.get("niveau") == "Nouveau Bachelier (Entrée en L1 ST)")
-TOTAL_STEPS = 12
+elif st.session_state.mode == "catalogue":
+
+
+    if st.session_state.cat_spec is None:
+
+
+        if st.button("🏠 Accueil"):
+
+
+            reset_app()
+
+
+            st.rerun()
+
+
+st.header("📚 Spécialités L2 ST - UMMTO")
+
+
+st.caption("📊 Promotion L1 ST : ~2 000 à 2 100 inscrits • ~1 600 à 1 700 admis vers les 12 spécialités L2.")
+
+
+st.subheader("🏗️ Faculté de Génie de la Construction (FGC)")
+
+
+for spec, d in SPECIALITES_UMMTO.items():
+
+
+    if d["faculte"] == "FGC":
+
+
+        seuil_txt = f"Seuil estimé : {d['seuil']:.2f}/20" if d["seuil"] else "Sans condition"
+
+
+if st.button(f"🔹 {spec} - ({seuil_txt})", key=f"cat_{spec}", use_container_width=True):
+
+
+    st.session_state.cat_spec = spec
+
+
+st.session_state.cat_rubrique = None
+
+
+st.session_state.cat_sem = None
+
+
+st.rerun()
+
+
+st.subheader("⚡ Faculté du Génie Électrique et d'Informatique (FGEI)")
+
+
+for spec, d in SPECIALITES_UMMTO.items():
+
+
+    if d["faculte"] == "FGEI":
+
+
+        seuil_txt = f"Seuil estimé : {d['seuil']:.2f}/20" if d["seuil"] else "Sans condition"
+
+
+        if st.button(f"🔸 {spec} - ({seuil_txt})", key=f"cat_{spec}", use_container_width=True):
+
+
+            st.session_state.cat_spec = spec
+
+
+            st.session_state.cat_rubrique = None
+
+
+            st.session_state.cat_sem = None
+
+
+            st.rerun()
+
+
+else:
+
+
+    spec = st.session_state.cat_spec
+
+
+    data = SPECIALITES_UMMTO[spec]
+
+
+    if st.session_state.cat_sem is not None:
+
+
+        if st.button("⬅️ Retour"):
+
+
+            st.session_state.cat_sem = None
+
+
+            st.rerun()
+
+
+    elif st.session_state.cat_rubrique is not None:
+
+
+        if st.button("⬅️ Retour"):
+
+
+            st.session_state.cat_rubrique = None
+
+
+            st.rerun()
+
+
+    else:
+
+
+        if st.button("⬅️ Retour"):
+
+
+            st.session_state.cat_spec = None
+
+
+            st.rerun()
+
+
+    st.header(f"⚙️ {spec} ({data['faculte']})")
+
+
+    seuil_info = f"Seuil d'accès estimé UMMTO : {data['seuil']:.2f} / 20" if data["seuil"] else "Accès : Sans condition de classement"
+
+
+    st.markdown(f"{data['campus_detail']} | {seuil_info}")
+
+
+    if st.session_state.cat_rubrique is None:
+
+
+        if st.button("📘 Modules L2", use_container_width=True):
+
+
+            st.session_state.cat_rubrique = "L2"
+
+
+            st.session_state.cat_sem = None
+
+
+            st.rerun()
+
+
+        if st.button("📗 Modules L3", use_container_width=True):
+
+
+            st.session_state.cat_rubrique = "L3"
+
+
+            st.session_state.cat_sem = None
+
+
+            st.rerun()
+
+
+        if st.button("🎓 Choix de Master", use_container_width=True):
+
+
+            st.session_state.cat_rubrique = "MASTER"
+
+
+            st.session_state.cat_sem = None
+
+
+            st.rerun()
+
+
+    elif st.session_state.cat_rubrique == "L2":
+
+
+        if st.session_state.cat_sem is None:
+
+
+            if st.button("📅 Semestre 3 (S3)", use_container_width=True):
+
+
+                st.session_state.cat_sem = "l2_s3"
+
+
+                st.rerun()
+
+
+            if st.button("📅 Semestre 4 (S4)", use_container_width=True):
+
+
+                st.session_state.cat_sem = "l2_s4"
+
+
+                st.rerun()
+
+
+        else:
+
+
+            st.subheader("📅 Semestre 3 (S3)" if st.session_state.cat_sem == "l2_s3" else "📅 Semestre 4 (S4)")
+
+
+            st.table([{"Module": m, "Coeff.": c, "Heures / Semaine": h} for m, c, h in data[st.session_state.cat_sem]])
+
+
+    elif st.session_state.cat_rubrique == "L3":
+
+
+        if st.session_state.cat_sem is None:
+
+
+            if st.button("📅 Semestre 5 (S5)", use_container_width=True):
+
+
+                st.session_state.cat_sem = "l3_s5"
+
+
+                st.rerun()
+
+
+            if st.button("📅 Semestre 6 (S6)", use_container_width=True):
+
+
+                st.session_state.cat_sem = "l3_s6"
+
+
+                st.rerun()
+
+
+        else:
+
+
+            st.subheader("📅 Semestre 5 (S5)" if st.session_state.cat_sem == "l3_s5" else "📅 Semestre 6 (S6)")
+
+
+            st.table([{"Module": m, "Coeff.": c, "Heures / Semaine": h} for m, c, h in data[st.session_state.cat_sem]])
+
+
+    elif st.session_state.cat_rubrique == "MASTER":
+
+
+        st.subheader("🎓 Choix de Master officiels à l'UMMTO")
+
+
+        st.markdown(data["masters"])
+
+
+        st.subheader("🏭 Entreprises & Stages à Tizi-Ouzou")
+
+
+        st.markdown(data["stages_tizi"])
+
+
+        st.subheader("🏛️ Clubs scientifiques UMMTO conseillés")
+
+
+        st.markdown(data["clubs_ummto"])
+
+
+        st.info(f"💻 Logiciels recommandés : {data['logiciels']}")
+
+
+if st.session_state.mode == "test":
+
+
+    step = st.session_state.step
+
+
+ans = st.session_state.answers
+
+
+is_new_bac = (ans.get("niveau") == "Nouveau Bachelier (Entrée en L1 ST)")
+
+
+TOTAL_STEPS = 12
+
+
 if st.session_state.mode == "test":
     TOTAL_STEPS = 12
     step = st.session_state.get("step", 1)
