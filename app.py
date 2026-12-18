@@ -1408,47 +1408,112 @@ elif st.session_state.mode == "catalogue":
         st.info(f"💻 Logiciels recommandés : {data['logiciels']}")
 
 
-if st.session_state.mode == "test":
+if step <= TOTAL_STEPS:
 
 
-    step = st.session_state.step
+    st.progress(step / TOTAL_STEPS)
 
 
-ans = st.session_state.answers
+st.caption(f"Étape {step} / {TOTAL_STEPS}")
 
 
-is_new_bac = (ans.get("niveau") == "Nouveau Bachelier (Entrée en L1 ST)")
+if step == 1:
 
 
-TOTAL_STEPS = 12
+    st.subheader("1. Quel est votre niveau actuel ?")
 
 
-if st.session_state.mode == "test":
-    if step <= TOTAL_STEPS:
+opts = ["-- Choisissez une option --", "Nouveau Bachelier (Entrée en L1 ST)", "Étudiant en 1ère année (L1 ST)"]
 
 
-        st.progress(step / TOTAL_STEPS)
+val = ans.get("niveau", opts)
 
 
-    st.caption(f"Étape {step} / {TOTAL_STEPS}")
+st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
 
 
-    if step == 1:
+choix = st.selectbox("Sélectionnez :", opts, index=opts.index(val) if val in opts else 0)
 
 
-        st.subheader("1. Quel est votre niveau actuel ?")
+col_p, col_s = st.columns(2)
 
 
-    opts = ["-- Choisissez une option --", "Nouveau Bachelier (Entrée en L1 ST)", "Étudiant en 1ère année (L1 ST)"]
+with col_p:
 
 
-    val = ans.get("niveau", opts)
+    if st.button("🏠 Accueil", use_container_width=True, key="btn_22"):
+
+
+        reset_app()
+
+
+        st.rerun()
+
+
+with col_s:
+
+
+    if st.button("Suivant ➡️", use_container_width=True, key="btn_30"):
+
+
+        if choix == opts:
+
+
+            st.error("⚠️ Champ obligatoire : Veuillez sélectionner votre niveau.")
+
+
+        else:
+
+
+            ans["niveau"] = choix
+
+
+            st.session_state.step = 2
+
+
+            st.rerun()
+
+
+    if step == 2:
+
+
+        st.subheader("2. Quelle est votre spécialité du Bac (Lycée) ?")
+
+
+    opts = [
+
+
+    "-- Choisissez votre spécialité --",
+
+
+    "Sciences Expérimentales",
+
+
+    "Mathématiques",
+
+
+    "Technique Mathématique — Génie Mécanique",
+
+
+    "Technique Mathématique — Génie Électrique",
+
+
+    "Technique Mathématique — Génie Civil",
+
+
+    "Technique Mathématique — Génie des Procédés",
+
+
+    ]
+
+
+    val = ans.get("bac", opts)
 
 
     st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
 
 
-    choix = st.selectbox("Sélectionnez :", opts, index=opts.index(val) if val in opts else 0)
+    choix = st.selectbox("Spécialité du Bac :", opts, index=opts.index(val) if val in opts else 0)
 
 
     col_p, col_s = st.columns(2)
@@ -1457,316 +1522,436 @@ if st.session_state.mode == "test":
     with col_p:
 
 
-        if st.button("🏠 Accueil", use_container_width=True):
+        if st.button("⬅️ Précédent", use_container_width=True, key="btn_76"):
 
 
-            reset_app()
+                    st.session_state.step = 1
 
 
-            st.rerun()
+                    st.rerun()
 
 
     with col_s:
 
 
-        if st.button("Suivant ➡️", use_container_width=True):
+        if st.button("Suivant ➡️", use_container_width=True, key="btn_84"):
 
 
             if choix == opts:
 
 
-                st.error("⚠️ Champ obligatoire : Veuillez sélectionner votre niveau.")
+                st.error("⚠️ Champ obligatoire : Veuillez sélectionner votre spécialité du Bac.")
 
 
             else:
 
 
-                ans["niveau"] = choix
+                ans["bac"] = choix
 
 
-                st.session_state.step = 2
+                if is_new_bac:
+
+
+                    ans["s1_etat"] = "Pas encore passé"
+
+
+                    ans["s2_etat"] = "Pas encore passé"
+
+
+                    st.session_state.step = 4
+
+
+                else:
+
+
+                    st.session_state.step = 3
+
+
+                    st.rerun()
+
+
+    if step == 3:
+
+
+        st.subheader("3. Vos notes et moyenne générale de L1 ST")
+
+
+    s_opts = [
+
+
+    "-- Choisissez --",
+
+
+    "1 - La moyenne générale (Saisie directe + 4 matières)",
+
+
+    "2 - Calculer la moyenne générale (Tous les modules du semestre)",
+
+
+    "Pas encore passé",
+
+
+    ]
+
+
+    s1_etat = ans.get("s1_etat", s_opts)
+
+
+    s2_etat = ans.get("s2_etat", s_opts)
+
+
+    c1, c2 = st.columns(2)
+
+
+    with c1:
+
+
+        st.markdown('📅 Semestre 1 - ✅ Rempli' if s1_etat != s_opts else '📅 Semestre 1 - ⚪ À remplir', unsafe_allow_html=True)
+
+
+    s1_choix = st.selectbox("Option Semestre 1 :", s_opts, index=s_opts.index(s1_etat))
+
+
+    ans["s1_etat"] = s1_choix
+
+
+    if s1_choix == s_opts:
+
+
+                    ans["mg1"] = st.number_input("Moyenne générale S1 (/20) :", 0.0, 20.0, ans.get("mg1", 10.0), step=0.05)
+
+
+                    ans["m1"] = st.slider("Mathématiques 1 (Coeff 3)", 0.0, 20.0, ans.get("m1", 10.0), 0.5)
+
+
+                    ans["p1"] = st.slider("Physique 1 (Coeff 3)", 0.0, 20.0, ans.get("p1", 10.0), 0.5)
+
+
+                    ans["c1"] = st.slider("Chimie 1 (Coeff 3)", 0.0, 20.0, ans.get("c1", 10.0), 0.5)
+
+
+                    ans["i1"] = st.slider("Informatique 1 (Coeff 2)", 0.0, 20.0, ans.get("i1", 10.0), 0.5)
+
+
+    elif s1_choix == s_opts:
+
+
+                    ans["m1"] = st.number_input("Mathématiques 1 [Coeff 3]", 0.0, 20.0, ans.get("m1", 10.0), 0.25)
+
+
+                    ans["p1"] = st.number_input("Physique 1 [Coeff 3]", 0.0, 20.0, ans.get("p1", 10.0), 0.25)
+
+
+                    ans["c1"] = st.number_input("Chimie 1 [Coeff 3]", 0.0, 20.0, ans.get("c1", 10.0), 0.25)
+
+
+                    ans["i1"] = st.number_input("Informatique 1 [Coeff 2]", 0.0, 20.0, ans.get("i1", 10.0), 0.25)
+
+
+                    ans["meth1"] = st.number_input("Méthodologie + Français 1 [Coeff 2]", 0.0, 20.0, ans.get("meth1", 10.0), 0.25)
+
+
+                    ans["mst1"] = st.number_input("Métier 1 + Éthique [Coeff 1]", 0.0, 20.0, ans.get("mst1", 10.0), 0.25)
+
+
+    mg1_calc = (ans["m1"]*3 + ans["p1"]*3 + ans["c1"]*3 + ans["i1"]*2 + ans["meth1"]*2 + ans["mst1"]*1) / 14.0
+
+
+    ans["mg1"] = mg1_calc
+
+
+    st.success(f"📊 Moyenne S1 calculée : {mg1_calc:.2f} / 20")
+
+
+    with c2:
+
+
+        st.markdown('📅 Semestre 2 - ✅ Rempli' if s2_etat != s_opts else '📅 Semestre 2 - ⚪ À remplir', unsafe_allow_html=True)
+
+
+    s2_choix = st.selectbox("Option Semestre 2 :", s_opts, index=s_opts.index(s2_etat))
+
+
+    ans["s2_etat"] = s2_choix
+
+
+    if s2_choix == s_opts:
+
+
+                    ans["mg2"] = st.number_input("Moyenne générale S2 (/20) :", 0.0, 20.0, ans.get("mg2", 10.0), step=0.05)
+
+
+                    ans["m2"] = st.slider("Mathématiques 2 (Coeff 3)", 0.0, 20.0, ans.get("m2", 10.0), 0.5)
+
+
+                    ans["p2"] = st.slider("Physique 2 (Coeff 3)", 0.0, 20.0, ans.get("p2", 10.0), 0.5)
+
+
+                    ans["c2"] = st.slider("Thermodynamique / Chimie 2 (Coeff 3)", 0.0, 20.0, ans.get("c2", 10.0), 0.5)
+
+
+                    ans["i2"] = st.slider("Informatique 2 (Coeff 2)", 0.0, 20.0, ans.get("i2", 10.0), 0.5)
+
+
+    elif s2_choix == s_opts:
+
+
+                    ans["m2"] = st.number_input("Mathématiques 2 [Coeff 3]", 0.0, 20.0, ans.get("m2", 10.0), 0.25)
+
+
+                    ans["p2"] = st.number_input("Physique 2 [Coeff 3]", 0.0, 20.0, ans.get("p2", 10.0), 0.25)
+
+
+                    ans["c2"] = st.number_input("Chimie 2 [Coeff 3]", 0.0, 20.0, ans.get("c2", 10.0), 0.25)
+
+
+                    ans["i2"] = st.number_input("Informatique 2 [Coeff 2]", 0.0, 20.0, ans.get("i2", 10.0), 0.25)
+
+
+                    ans["meth2"] = st.number_input("Méthodologie + Français 2 [Coeff 2]", 0.0, 20.0, ans.get("meth2", 10.0), 0.25)
+
+
+                    ans["mst2"] = st.number_input("Métier 2 [Coeff 1]", 0.0, 20.0, ans.get("mst2", 10.0), 0.25)
+
+
+    mg2_calc = (ans["m2"]*3 + ans["p2"]*3 + ans["c2"]*3 + ans["i2"]*2 + ans["meth2"]*2 + ans["mst2"]*1) / 14.0
+
+
+    ans["mg2"] = mg2_calc
+
+
+    st.success(f"📊 Moyenne S2 calculée : {mg2_calc:.2f} / 20")
+
+
+    col_p, col_s = st.columns(2)
+
+
+    with col_p:
+
+
+        if st.button("⬅️ Précédent", use_container_width=True, key="btn_214"):
+
+
+                    st.session_state.step = 2
+
+
+                    st.rerun()
+
+
+    with col_s:
+
+
+        if st.button("Suivant ➡️", use_container_width=True, key="btn_222"):
+
+
+            if ans["s1_etat"] == s_opts or ans["s2_etat"] == s_opts:
+
+
+                st.error("⚠️ Champ obligatoire : Veuillez renseigner les deux semestres.")
+
+
+            else:
+
+
+                st.session_state.step = 4
 
 
                 st.rerun()
 
 
-        if step == 2:
+    if step == 4:
 
 
-            st.subheader("2. Quelle est votre spécialité du Bac (Lycée) ?")
+        st.subheader("4. Stage ou formation pratique déjà effectués")
 
 
-        opts = [
+    opts = [
 
 
-        "-- Choisissez votre spécialité --",
+    "-- Choisissez une option --",
 
 
-        "Sciences Expérimentales",
+    "Aucun stage ni formation pour le moment",
 
 
-        "Mathématiques",
+    "Programmation informatique (Python, C, C++, MATLAB)",
 
 
-        "Technique Mathématique — Génie Mécanique",
+    "Atelier mécanique / maintenance auto / soudure / CAO (SolidWorks)",
 
 
-        "Technique Mathématique — Génie Électrique",
+    "Électricité bâtiment / installation panneaux solaires / froid & climatisation",
 
 
-        "Technique Mathématique — Génie Civil",
+    "Électronique / diagnostic de cartes électroniques / Arduino / Robotique",
 
 
-        "Technique Mathématique — Génie des Procédés",
+    "Chantier BTP / maçonnerie / topographie / dessin AutoCAD",
 
 
-        ]
+    "Laboratoire de chimie / analyse de l'eau / pharmacie / agroalimentaire",
 
 
-        val = ans.get("bac", opts)
+    "Réseaux informatiques / fibre optique / télécoms / réparation PC",
 
 
-        st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
+    "Usine de production / gestion de stock / contrôle qualité",
 
 
-        choix = st.selectbox("Spécialité du Bac :", opts, index=opts.index(val) if val in opts else 0)
+    "Station de pompage / plomberie industrielle / hydraulique",
 
 
-        col_p, col_s = st.columns(2)
+    "Métallurgie / plasturgie / laboratoire d'essais matériaux",
 
 
-        with col_p:
+    ]
 
 
-            if st.button("⬅️ Précédent", use_container_width=True):
+    val = ans.get("stage_fait", opts)
 
 
-                        st.session_state.step = 1
+    st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
 
 
-                        st.rerun()
+    choix = st.selectbox("Votre expérience :", opts, index=opts.index(val) if val in opts else 0)
 
 
-        with col_s:
+    col_p, col_s = st.columns(2)
 
 
-            if st.button("Suivant ➡️", use_container_width=True):
+    with col_p:
 
 
-                if choix == opts:
+        if st.button("⬅️ Précédent", use_container_width=True, key="btn_276"):
 
 
-                    st.error("⚠️ Champ obligatoire : Veuillez sélectionner votre spécialité du Bac.")
+                    st.session_state.step = 2 if is_new_bac else 3
 
 
-                else:
+                    st.rerun()
 
 
-                    ans["bac"] = choix
+    with col_s:
 
 
-                    if is_new_bac:
+        if st.button("Suivant ➡️", use_container_width=True, key="btn_284"):
 
 
-                        ans["s1_etat"] = "Pas encore passé"
+            if choix == opts:
 
 
-                        ans["s2_etat"] = "Pas encore passé"
+                st.error("⚠️ Champ obligatoire : Veuillez sélectionner une option.")
 
 
-                        st.session_state.step = 4
+            else:
 
 
-                    else:
+                ans["stage_fait"] = choix
 
 
-                        st.session_state.step = 3
+                st.session_state.step = 5
 
 
-                        st.rerun()
+                st.rerun()
 
 
-        if step == 3:
+    if step == 5:
 
 
-            st.subheader("3. Vos notes et moyenne générale de L1 ST")
+        st.subheader("5. Quel type de stage technique aimeriez-vous effectuer durant vos études ?")
 
 
-        s_opts = [
+    with st.expander("🏢 Guide des Stages à Tizi-Ouzou (Entreprises disponibles)"):
 
 
-        "-- Choisissez --",
+        st.markdown("""
 
 
-        "1 - La moyenne générale (Saisie directe + 4 matières)",
+    * Usine Mahindra / SAIDA (Oued Aissi) : Assemblage automobile, maintenance mécanique.
 
 
-        "2 - Calculer la moyenne générale (Tous les modules du semestre)",
+    * ENIEM (Oued Aissi) : Froid et climatisation, maintenance électromécanique.
 
 
-        "Pas encore passé",
+    * Electro-Industries (Azazga) : Transformateurs, moteurs électriques, usinage.
 
 
-        ]
+    * Sonelgaz (Tizi-Ouzou) : Réseaux électriques haute/moyenne tension.
 
 
-        s1_etat = ans.get("s1_etat", s_opts)
+    * Novo Nordisk (Oued Aissi) : Industrie pharmaceutique, instrumentation.
 
 
-        s2_etat = ans.get("s2_etat", s_opts)
+    * Algérie Télécom / Mobilis / Djezzy (Tizi-Ouzou) : Fibre optique, réseaux mobiles.
 
 
-        c1, c2 = st.columns(2)
+    * CHU Nedir Mohamed (Tizi-Ouzou) : Maintenance biomédicale et imagerie.
 
 
-        with c1:
+    * Barrage de Taksebt / ADE / ONA : Hydraulique urbaine, stations d'épuration.
 
 
-            st.markdown('📅 Semestre 1 - ✅ Rempli' if s1_etat != s_opts else '📅 Semestre 1 - ⚪ À remplir', unsafe_allow_html=True)
+    * LTPC / CTC / OPGI (Tizi-Ouzou) : Géotechnique, essais béton, chantiers BTP.
 
 
-        s1_choix = st.selectbox("Option Semestre 1 :", s_opts, index=s_opts.index(s1_etat))
+    """)
 
 
-        ans["s1_etat"] = s1_choix
+    stages_opts = [
 
 
-        if s1_choix == s_opts:
+    "Électricité industrielle & haute tension",
 
 
-                        ans["mg1"] = st.number_input("Moyenne générale S1 (/20) :", 0.0, 20.0, ans.get("mg1", 10.0), step=0.05)
+    "Électricité bâtiment & installations solaires photovoltaïques",
 
 
-                        ans["m1"] = st.slider("Mathématiques 1 (Coeff 3)", 0.0, 20.0, ans.get("m1", 10.0), 0.5)
+    "Maintenance mécanique, moteurs thermiques & assemblage automobile",
 
 
-                        ans["p1"] = st.slider("Physique 1 (Coeff 3)", 0.0, 20.0, ans.get("p1", 10.0), 0.5)
+    "Conception mécanique (CAO/SolidWorks) & fabrication mécanique",
 
 
-                        ans["c1"] = st.slider("Chimie 1 (Coeff 3)", 0.0, 20.0, ans.get("c1", 10.0), 0.5)
+    "Diagnostic et réparation des cartes électroniques & systèmes embarqués",
 
 
-                        ans["i1"] = st.slider("Informatique 1 (Coeff 2)", 0.0, 20.0, ans.get("i1", 10.0), 0.5)
+    "Automatisme industriel, programmation d'automates (API) & robotique",
 
 
-        elif s1_choix == s_opts:
+    "Suivi de chantier BTP, génie civil & topographie",
 
 
-                        ans["m1"] = st.number_input("Mathématiques 1 [Coeff 3]", 0.0, 20.0, ans.get("m1", 10.0), 0.25)
+    "Laboratoire de génie chimique, pharmacie & contrôle qualité industriel",
 
 
-                        ans["p1"] = st.number_input("Physique 1 [Coeff 3]", 0.0, 20.0, ans.get("p1", 10.0), 0.25)
+    "Traitement des eaux, stations d'épuration & ouvrages hydrauliques",
 
 
-                        ans["c1"] = st.number_input("Chimie 1 [Coeff 3]", 0.0, 20.0, ans.get("c1", 10.0), 0.25)
+    "Réseaux informatiques, fibre optique & télécommunications",
 
 
-                        ans["i1"] = st.number_input("Informatique 1 [Coeff 2]", 0.0, 20.0, ans.get("i1", 10.0), 0.25)
+    "Essais de matériaux, métallurgie & plasturgie",
 
 
-                        ans["meth1"] = st.number_input("Méthodologie + Français 1 [Coeff 2]", 0.0, 20.0, ans.get("meth1", 10.0), 0.25)
+    ]
 
 
-                        ans["mst1"] = st.number_input("Métier 1 + Éthique [Coeff 1]", 0.0, 20.0, ans.get("mst1", 10.0), 0.25)
+    val = ans.get("stages_souhaites", [])
 
 
-        mg1_calc = (ans["m1"]*3 + ans["p1"]*3 + ans["c1"]*3 + ans["i1"]*2 + ans["meth1"]*2 + ans["mst1"]*1) / 14.0
+    st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir', unsafe_allow_html=True)
 
 
-        ans["mg1"] = mg1_calc
+    choix = st.multiselect("Sélectionnez le(s) stage(s) :", stages_opts, default=val)
 
 
-        st.success(f"📊 Moyenne S1 calculée : {mg1_calc:.2f} / 20")
+    col_p, col_s = st.columns(2)
 
 
-        with c2:
+    with col_p:
 
 
-            st.markdown('📅 Semestre 2 - ✅ Rempli' if s2_etat != s_opts else '📅 Semestre 2 - ⚪ À remplir', unsafe_allow_html=True)
-
-
-        s2_choix = st.selectbox("Option Semestre 2 :", s_opts, index=s_opts.index(s2_etat))
-
-
-        ans["s2_etat"] = s2_choix
-
-
-        if s2_choix == s_opts:
-
-
-                        ans["mg2"] = st.number_input("Moyenne générale S2 (/20) :", 0.0, 20.0, ans.get("mg2", 10.0), step=0.05)
-
-
-                        ans["m2"] = st.slider("Mathématiques 2 (Coeff 3)", 0.0, 20.0, ans.get("m2", 10.0), 0.5)
-
-
-                        ans["p2"] = st.slider("Physique 2 (Coeff 3)", 0.0, 20.0, ans.get("p2", 10.0), 0.5)
-
-
-                        ans["c2"] = st.slider("Thermodynamique / Chimie 2 (Coeff 3)", 0.0, 20.0, ans.get("c2", 10.0), 0.5)
-
-
-                        ans["i2"] = st.slider("Informatique 2 (Coeff 2)", 0.0, 20.0, ans.get("i2", 10.0), 0.5)
-
-
-        elif s2_choix == s_opts:
-
-
-                        ans["m2"] = st.number_input("Mathématiques 2 [Coeff 3]", 0.0, 20.0, ans.get("m2", 10.0), 0.25)
-
-
-                        ans["p2"] = st.number_input("Physique 2 [Coeff 3]", 0.0, 20.0, ans.get("p2", 10.0), 0.25)
-
-
-                        ans["c2"] = st.number_input("Chimie 2 [Coeff 3]", 0.0, 20.0, ans.get("c2", 10.0), 0.25)
-
-
-                        ans["i2"] = st.number_input("Informatique 2 [Coeff 2]", 0.0, 20.0, ans.get("i2", 10.0), 0.25)
-
-
-                        ans["meth2"] = st.number_input("Méthodologie + Français 2 [Coeff 2]", 0.0, 20.0, ans.get("meth2", 10.0), 0.25)
-
-
-                        ans["mst2"] = st.number_input("Métier 2 [Coeff 1]", 0.0, 20.0, ans.get("mst2", 10.0), 0.25)
-
-
-        mg2_calc = (ans["m2"]*3 + ans["p2"]*3 + ans["c2"]*3 + ans["i2"]*2 + ans["meth2"]*2 + ans["mst2"]*1) / 14.0
-
-
-        ans["mg2"] = mg2_calc
-
-
-        st.success(f"📊 Moyenne S2 calculée : {mg2_calc:.2f} / 20")
-
-
-        col_p, col_s = st.columns(2)
-
-
-        with col_p:
-
-
-            if st.button("⬅️ Précédent", use_container_width=True):
-
-
-                        st.session_state.step = 2
-
-
-                        st.rerun()
-
-
-        with col_s:
-
-
-            if st.button("Suivant ➡️", use_container_width=True):
-
-
-                if ans["s1_etat"] == s_opts or ans["s2_etat"] == s_opts:
-
-
-                    st.error("⚠️ Champ obligatoire : Veuillez renseigner les deux semestres.")
-
-
-                else:
+        if st.button("⬅️ Précédent", use_container_width=True, key="btn_362"):
 
 
                     st.session_state.step = 4
@@ -1775,94 +1960,85 @@ if st.session_state.mode == "test":
                     st.rerun()
 
 
-        if step == 4:
+    with col_s:
 
 
-            st.subheader("4. Stage ou formation pratique déjà effectués")
+        if st.button("Suivant ➡️", use_container_width=True, key="btn_370"):
 
 
-        opts = [
+            if len(choix) == 0:
 
 
-        "-- Choisissez une option --",
+                st.error("⚠️ Champ obligatoire : Veuillez sélectionner au moins un stage.")
 
 
-        "Aucun stage ni formation pour le moment",
+            else:
 
 
-        "Programmation informatique (Python, C, C++, MATLAB)",
+                ans["stages_souhaites"] = choix
 
 
-        "Atelier mécanique / maintenance auto / soudure / CAO (SolidWorks)",
+                st.session_state.step = 6
 
 
-        "Électricité bâtiment / installation panneaux solaires / froid & climatisation",
+                st.rerun()
 
 
-        "Électronique / diagnostic de cartes électroniques / Arduino / Robotique",
+    if step == 6:
 
 
-        "Chantier BTP / maçonnerie / topographie / dessin AutoCAD",
+        st.subheader("6. Votre domaine d'intérêt principal")
 
 
-        "Laboratoire de chimie / analyse de l'eau / pharmacie / agroalimentaire",
+    dom_opts = [
 
 
-        "Réseaux informatiques / fibre optique / télécoms / réparation PC",
+    "Machines, moteurs, thermique et énergie",
 
 
-        "Usine de production / gestion de stock / contrôle qualité",
+    "Électricité, réseaux haute tension et énergies renouvelables",
 
 
-        "Station de pompage / plomberie industrielle / hydraulique",
+    "Robotique, capteurs et automatisation industrielle",
 
 
-        "Métallurgie / plasturgie / laboratoire d'essais matériaux",
+    "Bâtiment, ponts, routes et travaux publics",
 
 
-        ]
+    "Électronique embarquée, réseaux et télécommunications",
 
 
-        val = ans.get("stage_fait", opts)
+    "Technologies médicales, imagerie et santé (Biomédical)",
 
 
-        st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
+    "Eau, barrages et hydraulique urbaine",
 
 
-        choix = st.selectbox("Votre expérience :", opts, index=opts.index(val) if val in opts else 0)
+    "Métallurgie, polymères et science des matériaux",
 
 
-        col_p, col_s = st.columns(2)
+    "Programmation, informatique industrielle et simulation numérique",
 
 
-        with col_p:
+    ]
 
 
-            if st.button("⬅️ Précédent", use_container_width=True):
+    val = ans.get("domaines", [])
 
 
-                        st.session_state.step = 2 if is_new_bac else 3
+    st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir', unsafe_allow_html=True)
 
 
-                        st.rerun()
+    choix = st.multiselect("Choisissez votre ou vos domaine(s) préféré(s) :", dom_opts, default=val)
 
 
-        with col_s:
+    col_p, col_s = st.columns(2)
 
 
-            if st.button("Suivant ➡️", use_container_width=True):
+    with col_p:
 
 
-                if choix == opts:
-
-
-                    st.error("⚠️ Champ obligatoire : Veuillez sélectionner une option.")
-
-
-                else:
-
-
-                    ans["stage_fait"] = choix
+        if st.button("⬅️ Précédent", use_container_width=True, key="btn_420"):
 
 
                     st.session_state.step = 5
@@ -1871,127 +2047,52 @@ if st.session_state.mode == "test":
                     st.rerun()
 
 
-        if step == 5:
+    with col_s:
 
 
-            st.subheader("5. Quel type de stage technique aimeriez-vous effectuer durant vos études ?")
+        if st.button("Suivant ➡️", use_container_width=True, key="btn_428"):
 
 
-        with st.expander("🏢 Guide des Stages à Tizi-Ouzou (Entreprises disponibles)"):
+            if len(choix) == 0:
 
 
-            st.markdown("""
+                st.error("⚠️ Champ obligatoire : Veuillez sélectionner au moins un domaine.")
 
 
-        * Usine Mahindra / SAIDA (Oued Aissi) : Assemblage automobile, maintenance mécanique.
+            else:
 
 
-        * ENIEM (Oued Aissi) : Froid et climatisation, maintenance électromécanique.
+                ans["domaines"] = choix
 
 
-        * Electro-Industries (Azazga) : Transformateurs, moteurs électriques, usinage.
+                st.session_state.step = 7
 
 
-        * Sonelgaz (Tizi-Ouzou) : Réseaux électriques haute/moyenne tension.
+                st.rerun()
 
 
-        * Novo Nordisk (Oued Aissi) : Industrie pharmaceutique, instrumentation.
+    if step == 7:
 
 
-        * Algérie Télécom / Mobilis / Djezzy (Tizi-Ouzou) : Fibre optique, réseaux mobiles.
+        st.subheader("7. Quels sont les modules que vous préférez étudier ?")
 
 
-        * CHU Nedir Mohamed (Tizi-Ouzou) : Maintenance biomédicale et imagerie.
+    val = ans.get("modules_prefs", [])
 
 
-        * Barrage de Taksebt / ADE / ONA : Hydraulique urbaine, stations d'épuration.
+    st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir (1 à 4 modules)', unsafe_allow_html=True)
 
 
-        * LTPC / CTC / OPGI (Tizi-Ouzou) : Géotechnique, essais béton, chantiers BTP.
+    choix = st.multiselect("Sélectionnez vos modules préférés (1 à 4) :", MODULES_PILIERS_OPTS, default=val, max_selections=4)
 
 
-        """)
+    col_p, col_s = st.columns(2)
 
 
-        stages_opts = [
+    with col_p:
 
 
-        "Électricité industrielle & haute tension",
-
-
-        "Électricité bâtiment & installations solaires photovoltaïques",
-
-
-        "Maintenance mécanique, moteurs thermiques & assemblage automobile",
-
-
-        "Conception mécanique (CAO/SolidWorks) & fabrication mécanique",
-
-
-        "Diagnostic et réparation des cartes électroniques & systèmes embarqués",
-
-
-        "Automatisme industriel, programmation d'automates (API) & robotique",
-
-
-        "Suivi de chantier BTP, génie civil & topographie",
-
-
-        "Laboratoire de génie chimique, pharmacie & contrôle qualité industriel",
-
-
-        "Traitement des eaux, stations d'épuration & ouvrages hydrauliques",
-
-
-        "Réseaux informatiques, fibre optique & télécommunications",
-
-
-        "Essais de matériaux, métallurgie & plasturgie",
-
-
-        ]
-
-
-        val = ans.get("stages_souhaites", [])
-
-
-        st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir', unsafe_allow_html=True)
-
-
-        choix = st.multiselect("Sélectionnez le(s) stage(s) :", stages_opts, default=val)
-
-
-        col_p, col_s = st.columns(2)
-
-
-        with col_p:
-
-
-            if st.button("⬅️ Précédent", use_container_width=True):
-
-
-                        st.session_state.step = 4
-
-
-                        st.rerun()
-
-
-        with col_s:
-
-
-            if st.button("Suivant ➡️", use_container_width=True):
-
-
-                if len(choix) == 0:
-
-
-                    st.error("⚠️ Champ obligatoire : Veuillez sélectionner au moins un stage.")
-
-
-                else:
-
-
-                    ans["stages_souhaites"] = choix
+        if st.button("⬅️ Précédent", use_container_width=True, key="btn_456"):
 
 
                     st.session_state.step = 6
@@ -2000,85 +2101,52 @@ if st.session_state.mode == "test":
                     st.rerun()
 
 
-        if step == 6:
+    with col_s:
 
 
-            st.subheader("6. Votre domaine d'intérêt principal")
+        if st.button("Suivant ➡️", use_container_width=True, key="btn_464"):
 
 
-        dom_opts = [
+            if len(choix) == 0:
 
 
-        "Machines, moteurs, thermique et énergie",
+                st.error("⚠️ Champ obligatoire : Veuillez sélectionner entre 1 et 4 modules.")
 
 
-        "Électricité, réseaux haute tension et énergies renouvelables",
+            else:
 
 
-        "Robotique, capteurs et automatisation industrielle",
+                ans["modules_prefs"] = choix
 
 
-        "Bâtiment, ponts, routes et travaux publics",
+                st.session_state.step = 8
 
 
-        "Électronique embarquée, réseaux et télécommunications",
+                st.rerun()
 
 
-        "Technologies médicales, imagerie et santé (Biomédical)",
+    if step == 8:
 
 
-        "Eau, barrages et hydraulique urbaine",
+        st.subheader("8. Quels logiciels préférez-vous utiliser (ou apprendre) ?")
 
 
-        "Métallurgie, polymères et science des matériaux",
+    val = ans.get("logiciels_prefs", [])
 
 
-        "Programmation, informatique industrielle et simulation numérique",
+    st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir (1 à 4 logiciels)', unsafe_allow_html=True)
 
 
-        ]
+    choix = st.multiselect("Sélectionnez vos logiciels préférés (1 à 4) :", LOGICIELS_OPTS, default=val, max_selections=4)
 
 
-        val = ans.get("domaines", [])
+    col_p, col_s = st.columns(2)
 
 
-        st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir', unsafe_allow_html=True)
+    with col_p:
 
 
-        choix = st.multiselect("Choisissez votre ou vos domaine(s) préféré(s) :", dom_opts, default=val)
-
-
-        col_p, col_s = st.columns(2)
-
-
-        with col_p:
-
-
-            if st.button("⬅️ Précédent", use_container_width=True):
-
-
-                        st.session_state.step = 5
-
-
-                        st.rerun()
-
-
-        with col_s:
-
-
-            if st.button("Suivant ➡️", use_container_width=True):
-
-
-                if len(choix) == 0:
-
-
-                    st.error("⚠️ Champ obligatoire : Veuillez sélectionner au moins un domaine.")
-
-
-                else:
-
-
-                    ans["domaines"] = choix
+        if st.button("⬅️ Précédent", use_container_width=True, key="btn_492"):
 
 
                     st.session_state.step = 7
@@ -2087,52 +2155,79 @@ if st.session_state.mode == "test":
                     st.rerun()
 
 
-        if step == 7:
+    with col_s:
 
 
-            st.subheader("7. Quels sont les modules que vous préférez étudier ?")
+        if st.button("Suivant ➡️", use_container_width=True, key="btn_500"):
 
 
-        val = ans.get("modules_prefs", [])
+            if len(choix) == 0:
 
 
-        st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir (1 à 4 modules)', unsafe_allow_html=True)
+                st.error("⚠️ Champ obligatoire : Veuillez sélectionner au moins une option.")
 
 
-        choix = st.multiselect("Sélectionnez vos modules préférés (1 à 4) :", MODULES_PILIERS_OPTS, default=val, max_selections=4)
+            else:
 
 
-        col_p, col_s = st.columns(2)
+                ans["logiciels_prefs"] = choix
 
 
-        with col_p:
+                st.session_state.step = 9
 
 
-            if st.button("⬅️ Précédent", use_container_width=True):
+                st.rerun()
 
 
-                        st.session_state.step = 6
+    if step == 9:
 
 
-                        st.rerun()
+        st.subheader("9. Vos hobbies, passions & vie associative à l'UMMTO")
 
 
-        with col_s:
+    hob_opts = [
 
 
-            if st.button("Suivant ➡️", use_container_width=True):
+    "🎨 Dessin, architecture, maquettes & design 3D",
 
 
-                if len(choix) == 0:
+    "🔧 Bricolage, réparation d'appareils, mécanique auto/moto",
 
 
-                    st.error("⚠️ Champ obligatoire : Veuillez sélectionner entre 1 et 4 modules.")
+    "💻 Jeux vidéo, codage, robotique & montages Arduino",
 
 
-                else:
+    "⚡ Installations électriques, panneaux solaires & domotique",
 
 
-                    ans["modules_prefs"] = choix
+    "🔬 Expériences scientifiques, biologie, santé & chimie",
+
+
+    "🌍 Nature, environnement, eau & grands ouvrages",
+
+
+    ]
+
+
+    val = ans.get("hobbies", [])
+
+
+    st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir', unsafe_allow_html=True)
+
+
+    choix = st.multiselect("Quels sont vos hobbies ou passions ?", hob_opts, default=val)
+
+
+    ans["club_interet"] = st.checkbox("🏛️ Je souhaite rejoindre un club scientifique à l'UMMTO", value=ans.get("club_interet", True))
+
+
+    col_p, col_s = st.columns(2)
+
+
+    with col_p:
+
+
+        if st.button("⬅️ Précédent", use_container_width=True, key="btn_546"):
 
 
                     st.session_state.step = 8
@@ -2141,52 +2236,115 @@ if st.session_state.mode == "test":
                     st.rerun()
 
 
-        if step == 8:
+    with col_s:
 
 
-            st.subheader("8. Quels logiciels préférez-vous utiliser (ou apprendre) ?")
+        if st.button("Suivant ➡️", use_container_width=True, key="btn_554"):
 
 
-        val = ans.get("logiciels_prefs", [])
+            if len(choix) == 0:
 
 
-        st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir (1 à 4 logiciels)', unsafe_allow_html=True)
+                st.error("⚠️ Champ obligatoire : Veuillez sélectionner au moins un hobby.")
 
 
-        choix = st.multiselect("Sélectionnez vos logiciels préférés (1 à 4) :", LOGICIELS_OPTS, default=val, max_selections=4)
+            else:
 
 
-        col_p, col_s = st.columns(2)
+                ans["hobbies"] = choix
 
 
-        with col_p:
+                st.session_state.step = 10
 
 
-            if st.button("⬅️ Précédent", use_container_width=True):
+                st.rerun()
 
 
-                        st.session_state.step = 7
+    if step == 10:
 
 
-                        st.rerun()
+        st.subheader("10. Logement & Résidence universitaire")
 
 
-        with col_s:
+    res_opts = ["-- Choisissez une option --", "Oui (Je loge en résidence universitaire UMMTO)", "Non (Externe - chez mes parents / location)"]
 
 
-            if st.button("Suivant ➡️", use_container_width=True):
+    res_val = ans.get("est_resident", res_opts)
 
 
-                if len(choix) == 0:
+    est_rempli = (res_val == res_opts and ans.get("residence_ummto") in RESIDENCES_UMMTO) or (res_val == res_opts and ans.get("commune_res") in COMMUNES_TIZI)
 
 
-                    st.error("⚠️ Champ obligatoire : Veuillez sélectionner au moins une option.")
+    st.markdown('✅ Rempli' if est_rempli else '⚪ À remplir', unsafe_allow_html=True)
 
 
-                else:
+    res_choix = st.selectbox("Êtes-vous en résidence universitaire ?", res_opts, index=res_opts.index(res_val))
 
 
-                    ans["logiciels_prefs"] = choix
+    ans["est_resident"] = res_choix
+
+
+    if res_choix == res_opts:
+
+
+        cites = ["-- Choisissez votre résidence --"] + list(RESIDENCES_UMMTO.keys())
+
+
+    cur_cite = ans.get("residence_ummto", cites)
+
+
+    if cur_cite not in cites:
+
+
+        cur_cite = cites
+
+
+        ans["residence_ummto"] = st.selectbox("Sélectionnez votre résidence universitaire UMMTO :", cites, index=cites.index(cur_cite))
+
+
+        if ans["residence_ummto"] in RESIDENCES_UMMTO:
+
+
+            r_info = RESIDENCES_UMMTO[ans["residence_ummto"]]
+
+
+            st.info(f"🚌 Trajet estimé : ~{r_info['bastos_km']} km ({fmt_duree(r_info['bastos_min'])}) vers Bastos | ~{r_info['tamda_km']} km ({fmt_duree(r_info['tamda_min'])}) vers Tamda.")
+
+
+    if res_choix == res_opts:
+
+
+        communes_list = ["-- Choisissez votre commune --"] + list(COMMUNES_TIZI.keys())
+
+
+    cur_com = ans.get("commune_res", communes_list)
+
+
+    if cur_com not in communes_list:
+
+
+        cur_com = communes_list
+
+
+        ans["commune_res"] = st.selectbox("Sélectionnez votre commune de résidence :", communes_list, index=communes_list.index(cur_com))
+
+
+    if ans["commune_res"] in COMMUNES_TIZI:
+
+
+        t_bastos, t_tamda = COMMUNES_TIZI[ans["commune_res"]]
+
+
+    st.info(f"🚌 Temps de trajet estimé : {fmt_duree(t_bastos)} vers Bastos | {fmt_duree(t_tamda)} vers Tamda.")
+
+
+    col_p, col_s = st.columns(2)
+
+
+    with col_p:
+
+
+        if st.button("⬅️ Précédent", use_container_width=True, key="btn_624"):
 
 
                     st.session_state.step = 9
@@ -2195,79 +2353,127 @@ if st.session_state.mode == "test":
                     st.rerun()
 
 
-        if step == 9:
+    with col_s:
 
 
-            st.subheader("9. Vos hobbies, passions & vie associative à l'UMMTO")
+        if st.button("Suivant ➡️", use_container_width=True, key="btn_632"):
 
 
-        hob_opts = [
+            ok = (ans.get("est_resident") == res_opts and ans.get("residence_ummto") in RESIDENCES_UMMTO) or (ans.get("est_resident") == res_opts and ans.get("commune_res") in COMMUNES_TIZI)
 
 
-        "🎨 Dessin, architecture, maquettes & design 3D",
+    if not ok:
 
 
-        "🔧 Bricolage, réparation d'appareils, mécanique auto/moto",
+        st.error("⚠️ Champ obligatoire : Veuillez indiquer votre résidence ou commune.")
 
 
-        "💻 Jeux vidéo, codage, robotique & montages Arduino",
+    else:
 
 
-        "⚡ Installations électriques, panneaux solaires & domotique",
+        st.session_state.step = 11
 
 
-        "🔬 Expériences scientifiques, biologie, santé & chimie",
+        st.rerun()
 
 
-        "🌍 Nature, environnement, eau & grands ouvrages",
+    if step == 11:
 
 
-        ]
+        st.subheader("11. Quel endroit préférez-vous pour étudier ?")
 
 
-        val = ans.get("hobbies", [])
+    lieu_opts = ["-- Choisissez une option --", "📍 Bastos", "📍 Tamda", "🔄 La même chose (Peu importe Bastos ou Tamda)"]
 
 
-        st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir', unsafe_allow_html=True)
+    lieu_val = ans.get("campus_pref", lieu_opts)
 
 
-        choix = st.multiselect("Quels sont vos hobbies ou passions ?", hob_opts, default=val)
+    raisons_val = ans.get("campus_raisons", [])
 
 
-        ans["club_interet"] = st.checkbox("🏛️ Je souhaite rejoindre un club scientifique à l'UMMTO", value=ans.get("club_interet", True))
+    est_rempli = (lieu_val == lieu_opts) or (lieu_val in [lieu_opts, lieu_opts] and 1 <= len(raisons_val) <= 3)
 
 
-        col_p, col_s = st.columns(2)
+    st.markdown('✅ Rempli' if est_rempli else '⚪ À remplir', unsafe_allow_html=True)
 
 
-        with col_p:
+    lieu_choix = st.selectbox("Campus préféré :", lieu_opts, index=lieu_opts.index(lieu_val))
 
 
-            if st.button("⬅️ Précédent", use_container_width=True):
+    if lieu_choix != ans.get("campus_pref"):
 
 
-                        st.session_state.step = 8
+                    ans["campus_pref"] = lieu_choix
 
 
-                        st.rerun()
+                    ans["campus_raisons"] = []
 
 
-        with col_s:
+    raisons_val = []
 
 
-            if st.button("Suivant ➡️", use_container_width=True):
+    if lieu_choix == "📍 Bastos":
 
 
-                if len(choix) == 0:
+        raisons_bastos = [
 
 
-                    st.error("⚠️ Champ obligatoire : Veuillez sélectionner au moins un hobby.")
+    "⏱️ Éviter les longs trajets",
 
 
-                else:
+    "🚌 Proche des transports urbains",
 
 
-                    ans["hobbies"] = choix
+    "🏙️ Au cœur de la ville",
+
+
+    "☀️ Climat bon par rapport à Tamda",
+
+
+    "👥 Ami(e) proche étudie à Bastos",
+
+
+    ]
+
+
+        ans["campus_raisons"] = st.multiselect("Pourquoi Bastos ? (1 à 3 raisons) :", raisons_bastos, default=[r for r in raisons_val if r in raisons_bastos], max_selections=3)
+
+
+    elif lieu_choix == "📍 Tamda":
+
+
+        raisons_tamda = [
+
+
+    "🏠 Résidence universitaire sur place",
+
+
+    "🛣️ Proche de l'axe Est / Azazga",
+
+
+    "🏢 Campus moderne et spacieux",
+
+
+    "🧘 Environnement calme pour étudier",
+
+
+    "👥 Ami(e) proche étudie à Tamda",
+
+
+    ]
+
+
+    ans["campus_raisons"] = st.multiselect("Pourquoi Tamda ? (1 à 3 raisons) :", raisons_tamda, default=[r for r in raisons_val if r in raisons_tamda], max_selections=3)
+
+
+    col_p, col_s = st.columns(2)
+
+
+    with col_p:
+
+
+        if st.button("⬅️ Précédent", use_container_width=True, key="btn_710"):
 
 
                     st.session_state.step = 10
@@ -2276,331 +2482,532 @@ if st.session_state.mode == "test":
                     st.rerun()
 
 
-        if step == 10:
+    with col_s:
 
 
-            st.subheader("10. Logement & Résidence universitaire")
+        if st.button("Suivant ➡️", use_container_width=True, key="btn_718"):
 
 
-        res_opts = ["-- Choisissez une option --", "Oui (Je loge en résidence universitaire UMMTO)", "Non (Externe - chez mes parents / location)"]
+            if ans.get("campus_pref") == lieu_opts:
 
 
-        res_val = ans.get("est_resident", res_opts)
+                st.error("⚠️ Champ obligatoire : Veuillez sélectionner une option.")
 
 
-        est_rempli = (res_val == res_opts and ans.get("residence_ummto") in RESIDENCES_UMMTO) or (res_val == res_opts and ans.get("commune_res") in COMMUNES_TIZI)
+            elif ans.get("campus_pref") in ["📍 Bastos", "📍 Tamda"] and len(ans.get("campus_raisons", [])) == 0:
 
 
-        st.markdown('✅ Rempli' if est_rempli else '⚪ À remplir', unsafe_allow_html=True)
+                st.error("⚠️ Champ obligatoire : Veuillez sélectionner 1 à 3 raisons.")
 
 
-        res_choix = st.selectbox("Êtes-vous en résidence universitaire ?", res_opts, index=res_opts.index(res_val))
+            else:
 
 
-        ans["est_resident"] = res_choix
+                st.session_state.step = 12
 
 
-        if res_choix == res_opts:
+                st.rerun()
 
 
-            cites = ["-- Choisissez votre résidence --"] + list(RESIDENCES_UMMTO.keys())
+    if step == 12:
 
 
-        cur_cite = ans.get("residence_ummto", cites)
+        st.subheader("12. Votre environnement de travail idéal plus tard")
 
 
-        if cur_cite not in cites:
+    env_opts = [
 
 
-            cur_cite = cites
+    "Sur ordinateur / Bureau d'études (Conception 3D, simulation, programmation)",
 
 
-            ans["residence_ummto"] = st.selectbox("Sélectionnez votre résidence universitaire UMMTO :", cites, index=cites.index(cur_cite))
+    "En usine / Site industriel (Production, maintenance, automatisation)",
 
 
-            if ans["residence_ummto"] in RESIDENCES_UMMTO:
+    "Sur le terrain / Chantier (Suivi de travaux, installations électriques/solaires, barrages)",
 
 
-                r_info = RESIDENCES_UMMTO[ans["residence_ummto"]]
+    "En laboratoire / Centre de recherche (Analyses, essais, R&D)",
 
 
-                st.info(f"🚌 Trajet estimé : ~{r_info['bastos_km']} km ({fmt_duree(r_info['bastos_min'])}) vers Bastos | ~{r_info['tamda_km']} km ({fmt_duree(r_info['tamda_min'])}) vers Tamda.")
+    ]
 
 
-        if res_choix == res_opts:
+    val = ans.get("env", [])
 
 
-            communes_list = ["-- Choisissez votre commune --"] + list(COMMUNES_TIZI.keys())
+    st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir', unsafe_allow_html=True)
 
 
-        cur_com = ans.get("commune_res", communes_list)
+    choix = st.multiselect("Choisissez votre environnement préféré :", env_opts, default=val)
 
 
-        if cur_com not in communes_list:
+    col_p, col_s = st.columns(2)
 
 
-            cur_com = communes_list
+    with col_p:
 
 
-            ans["commune_res"] = st.selectbox("Sélectionnez votre commune de résidence :", communes_list, index=communes_list.index(cur_com))
+        if st.button("⬅️ Précédent", use_container_width=True, key="btn_760"):
 
 
-        if ans["commune_res"] in COMMUNES_TIZI:
+                    st.session_state.step = 11
 
 
-            t_bastos, t_tamda = COMMUNES_TIZI[ans["commune_res"]]
+                    st.rerun()
 
 
-        st.info(f"🚌 Temps de trajet estimé : {fmt_duree(t_bastos)} vers Bastos | {fmt_duree(t_tamda)} vers Tamda.")
+    with col_s:
 
 
-        col_p, col_s = st.columns(2)
+        if st.button("🚀 Voir mon classement des 12 spécialités", use_container_width=True, key="btn_768"):
 
 
-        with col_p:
+            if len(choix) == 0:
 
 
-            if st.button("⬅️ Précédent", use_container_width=True):
+                st.error("⚠️ Champ obligatoire : Veuillez sélectionner une option.")
 
 
-                        st.session_state.step = 9
+            else:
 
 
-                        st.rerun()
+                ans["env"] = choix
 
 
-        with col_s:
+                st.session_state.step = 13
 
 
-            if st.button("Suivant ➡️", use_container_width=True):
+                st.rerun()
 
 
-                ok = (ans.get("est_resident") == res_opts and ans.get("residence_ummto") in RESIDENCES_UMMTO) or (ans.get("est_resident") == res_opts and ans.get("commune_res") in COMMUNES_TIZI)
+    if step == 13:
 
 
-        if not ok:
+        if st.button("🏠 Accueil", key="accueil_top"):
 
 
-            st.error("⚠️ Champ obligatoire : Veuillez indiquer votre résidence ou commune.")
-
-
-        else:
-
-
-            st.session_state.step = 11
+            reset_app()
 
 
             st.rerun()
 
 
-        if step == 11:
+    st.title("🏆 Votre Classement UMMTO (1 à 12)")
 
 
-            st.subheader("11. Quel endroit préférez-vous pour étudier ?")
+    st.caption("📊 Promotion L1 ST UMMTO : ~2 000 à 2 100 inscrits • ~1 600 à 1 700 admis vers les 12 spécialités L2.")
 
 
-        lieu_opts = ["-- Choisissez une option --", "📍 Bastos", "📍 Tamda", "🔄 La même chose (Peu importe Bastos ou Tamda)"]
+    mgs = []
 
 
-        lieu_val = ans.get("campus_pref", lieu_opts)
+    if ans.get("s1_etat") != "Pas encore passé" and "mg1" in ans:
 
 
-        raisons_val = ans.get("campus_raisons", [])
+        mgs.append(ans["mg1"])
 
 
-        est_rempli = (lieu_val == lieu_opts) or (lieu_val in [lieu_opts, lieu_opts] and 1 <= len(raisons_val) <= 3)
+    if ans.get("s2_etat") != "Pas encore passé" and "mg2" in ans:
 
 
-        st.markdown('✅ Rempli' if est_rempli else '⚪ À remplir', unsafe_allow_html=True)
+        mgs.append(ans["mg2"])
 
 
-        lieu_choix = st.selectbox("Campus préféré :", lieu_opts, index=lieu_opts.index(lieu_val))
+    moy_gen_annuelle = sum(mgs) / len(mgs) if mgs else None
 
 
-        if lieu_choix != ans.get("campus_pref"):
+    if moy_gen_annuelle is not None:
 
 
-                        ans["campus_pref"] = lieu_choix
+        st.info(f"📊 Votre moyenne générale retenue : {moy_gen_annuelle:.2f} / 20")
 
 
-                        ans["campus_raisons"] = []
+    def calc_matiere(k1, k2):
 
 
-        raisons_val = []
+        vals = []
 
 
-        if lieu_choix == "📍 Bastos":
+        if ans.get("s1_etat") != "Pas encore passé" and k1 in ans:
 
 
-            raisons_bastos = [
+            vals.append(ans[k1])
 
 
-        "⏱️ Éviter les longs trajets",
+        if ans.get("s2_etat") != "Pas encore passé" and k2 in ans:
 
 
-        "🚌 Proche des transports urbains",
+            vals.append(ans[k2])
 
 
-        "🏙️ Au cœur de la ville",
+        return sum(vals) / len(vals) if vals else 11.0
 
 
-        "☀️ Climat bon par rapport à Tamda",
+    notes_moy = {
 
 
-        "👥 Ami(e) proche étudie à Bastos",
+    "Maths": calc_matiere("m1", "m2"),
 
 
-        ]
+    "Physique": calc_matiere("p1", "p2"),
 
 
-            ans["campus_raisons"] = st.multiselect("Pourquoi Bastos ? (1 à 3 raisons) :", raisons_bastos, default=[r for r in raisons_val if r in raisons_bastos], max_selections=3)
+    "Chimie": calc_matiere("c1", "c2"),
 
 
-        elif lieu_choix == "📍 Tamda":
+    "Informatique": calc_matiere("i1", "i2"),
 
 
-            raisons_tamda = [
+    }
 
 
-        "🏠 Résidence universitaire sur place",
+    pref_lieu = ans.get("campus_pref", "🔄 La même chose (Peu importe Bastos ou Tamda)")
 
 
-        "🛣️ Proche de l'axe Est / Azazga",
+    campus_souhaite = "Bastos" if pref_lieu == "📍 Bastos" else ("Tamda" if pref_lieu == "📍 Tamda" else None)
 
 
-        "🏢 Campus moderne et spacieux",
+    nb_raisons_campus = len(ans.get("campus_raisons", []))
 
 
-        "🧘 Environnement calme pour étudier",
+    raisons_campus_txt = ", ".join(ans.get("campus_raisons", []))
 
 
-        "👥 Ami(e) proche étudie à Tamda",
+    resultats = []
 
 
-        ]
+    for nom, info in SPECIALITES_UMMTO.items():
 
 
-        ans["campus_raisons"] = st.multiselect("Pourquoi Tamda ? (1 à 3 raisons) :", raisons_tamda, default=[r for r in raisons_val if r in raisons_tamda], max_selections=3)
+        m1, m2 = info["matieres"]
 
 
-        col_p, col_s = st.columns(2)
+    score = (notes_moy[m1] * 0.35) + (notes_moy[m2] * 0.25)
 
 
-        with col_p:
+    raisons = []
 
 
-            if st.button("⬅️ Précédent", use_container_width=True):
+    badge_chance = ""
 
 
-                        st.session_state.step = 10
+    if notes_moy[m1] >= 11:
 
 
-                        st.rerun()
+        raisons.append(f"Bonne moyenne en {m1} ({notes_moy[m1]:.1f}/20).")
 
 
-        with col_s:
+    if info["bac_favori"] == ans.get("bac"):
 
 
-            if st.button("Suivant ➡️", use_container_width=True):
+        score += 4.5
 
 
-                if ans.get("campus_pref") == lieu_opts:
+    raisons.append(f"Votre Bac ({ans.get('bac')}) vous donne un avantage.")
 
 
-                    st.error("⚠️ Champ obligatoire : Veuillez sélectionner une option.")
+    if ans.get("stage_fait") in info["stages_faits_compatibles"]:
 
 
-                elif ans.get("campus_pref") in ["📍 Bastos", "📍 Tamda"] and len(ans.get("campus_raisons", [])) == 0:
+        score += 3.5
 
 
-                    st.error("⚠️ Champ obligatoire : Veuillez sélectionner 1 à 3 raisons.")
+    raisons.append("Continuité avec votre stage ou formation déjà effectués.")
 
 
-                else:
+    if any(s in info["stages_compatibles"] for s in ans.get("stages_souhaites", [])):
 
 
-                    st.session_state.step = 12
+        score += 5.5
 
 
-                    st.rerun()
+    raisons.append("Correspond aux stages techniques souhaités.")
 
 
-        if step == 12:
+    if any(d in info["domaines"] for d in ans.get("domaines", [])):
 
 
-            st.subheader("12. Votre environnement de travail idéal plus tard")
+        score += 5.0
 
 
-        env_opts = [
+    raisons.append("Alignement avec vos domaines d'intérêt.")
 
 
-        "Sur ordinateur / Bureau d'études (Conception 3D, simulation, programmation)",
+    mods_communs = [m for m in ans.get("modules_prefs", []) if m in info["modules_piliers"]]
 
 
-        "En usine / Site industriel (Production, maintenance, automatisation)",
+    if mods_communs:
 
 
-        "Sur le terrain / Chantier (Suivi de travaux, installations électriques/solaires, barrages)",
+        score += 4.5 * len(mods_communs)
 
 
-        "En laboratoire / Centre de recherche (Analyses, essais, R&D)",
+    raisons.append(f"Intègre vos modules préférés : {', '.join(mods_communs)}.")
 
 
-        ]
+    logs_communs = [l for l in ans.get("logiciels_prefs", []) if l in info["logiciels_list"]]
 
 
-        val = ans.get("env", [])
+    if logs_communs:
 
 
-        st.markdown('✅ Rempli' if len(val) > 0 else '⚪ À remplir', unsafe_allow_html=True)
+        score += 3.0 * len(logs_communs)
 
 
-        choix = st.multiselect("Choisissez votre environnement préféré :", env_opts, default=val)
+    raisons.append(f"Utilise vos logiciels préférés : {', '.join(logs_communs)}.")
 
 
-        col_p, col_s = st.columns(2)
+    if any(h in info["hobbies"] for h in ans.get("hobbies", [])):
 
 
-        with col_p:
+        score += 2.5
 
 
-            if st.button("⬅️ Précédent", use_container_width=True):
+    raisons.append("Correspond à vos hobbies et passions.")
 
 
-                        st.session_state.step = 11
+    if any(e in info["env"] for e in ans.get("env", [])):
 
 
-                        st.rerun()
+        score += 2.5
 
 
-        with col_s:
+    raisons.append("Adapté à votre environnement de travail idéal.")
 
 
-            if st.button("🚀 Voir mon classement des 12 spécialités", use_container_width=True):
+    if ans.get("est_resident") == "Oui (Je loge en résidence universitaire UMMTO)":
 
 
-                if len(choix) == 0:
+        cite = ans.get("residence_ummto")
 
 
-                    st.error("⚠️ Champ obligatoire : Veuillez sélectionner une option.")
+        r_data = RESIDENCES_UMMTO[cite]
 
 
-                else:
+        km = r_data["bastos_km"] if info["campus"] == "Bastos" else r_data["tamda_km"]
 
 
-                    ans["env"] = choix
+        mins = r_data["bastos_min"] if info["campus"] == "Bastos" else r_data["tamda_min"]
 
 
-                    st.session_state.step = 13
+        if km <= 2.5:
 
 
-                    st.rerun()
+            score += 3.5
 
 
-        if step == 13:
+            raisons.append(f"🏠 Proximité résidence ({cite}) : ~{km} km ({fmt_duree(mins)}) de {info['campus']}.")
 
 
-            if st.button("🏠 Accueil", key="accueil_top"):
+        else:
+
+
+            raisons.append(f"🚌 Trajet depuis {cite} : ~{km} km ({fmt_duree(mins)}) vers {info['campus']}.")
+
+
+    elif ans.get("est_resident") == "Non (Externe - chez mes parents / location)":
+
+
+        com = ans.get("commune_res")
+
+
+        t_bastos, t_tamda = COMMUNES_TIZI[com]
+
+
+        mins = t_bastos if info["campus"] == "Bastos" else t_tamda
+
+
+        if mins <= 40:
+
+
+            score += 3.0
+
+
+            raisons.append(f"🚌 Trajet rapide depuis {com} : {fmt_duree(mins)} vers {info['campus']}.")
+
+
+        elif mins >= 75:
+
+
+            raisons.append(f"⚠️ Trajet long depuis {com} : {fmt_duree(mins)} vers {info['campus']}.")
+
+
+        else:
+
+
+            raisons.append(f"🚌 Trajet depuis {com} : {fmt_duree(mins)} vers {info['campus']}.")
+
+
+    if campus_souhaite is not None:
+
+
+        if info["campus"] == campus_souhaite:
+
+
+            score += 4.0 + (0.75 * (nb_raisons_campus - 1))
+
+
+            raisons.append(f"Située à {campus_souhaite} ({raisons_campus_txt}).")
+
+
+        else:
+
+
+            raisons.append(f"⚠️ Note sur le lieu : vous avez préféré {campus_souhaite}, or cette filière est à {info['campus']}.")
+
+
+    seuil = info["seuil"]
+
+
+    if seuil is None:
+
+
+        score += 6.5
+
+
+        badge_chance = "🟢 Accès sans condition de classement (UMMTO)"
+
+
+        raisons.append("Ouverte sans classement minimal à l'UMMTO.")
+
+
+    elif moy_gen_annuelle is not None:
+
+
+        ecart = moy_gen_annuelle - seuil
+
+
+        if ecart >= 0.50:
+
+
+            score += 9.5
+
+
+            badge_chance = f"🟢 Très forte chance d'admission (Seuil estimé : {seuil:.2f}/20)"
+
+
+        elif ecart >= -0.25:
+
+
+            score += 4.5
+
+
+            badge_chance = f"🟡 Zone limite / Admission possible (Seuil estimé : {seuil:.2f}/20)"
+
+
+        else:
+
+
+            score -= 7.5
+
+
+            badge_chance = f"🔴 Moyenne insuffisante (Seuil estimé : {seuil:.2f}/20)"
+
+
+    else:
+
+
+        badge_chance = f"📌 Seuil d'accès estimé UMMTO : {seuil:.2f}/20"
+
+
+pct = min(98, max(20, int((score / 52.0) * 100)))
+
+
+resultats.append((nom, score, pct, badge_chance, raisons, info))
+
+
+resultats.sort(key=lambda x: x, reverse=True)
+
+
+for rang, (nom, _, pct, badge_chance, raisons, info) in enumerate(resultats, start=1):
+
+
+    medaille = "🥇" if rang == 1 else ("🥈" if rang == 2 else ("🥉" if rang == 3 else f"#{rang}"))
+
+
+    with st.container(border=True):
+
+
+        st.subheader(f"{medaille} {rang}. {nom} ({info['faculte']}) - {pct}%")
+
+
+        st.caption(f"{info['campus_detail']}  |  {badge_chance}")
+
+
+        t1, t2, t3 = st.tabs(["💡 Pourquoi ce choix ?", "📚 Modules L2/L3 & Masters", "🏭 Stages & Clubs UMMTO"])
+
+
+        with t1:
+
+
+            for r in raisons:
+
+
+                st.markdown(f"✅ {r}" if not r.startswith("⚠️") else r)
+
+
+        with t2:
+
+
+            st.markdown("🎓 Choix de Master officiels à l'UMMTO :")
+
+
+            st.markdown(info["masters"])
+
+
+            st.markdown("📘 Modules L2 — Semestre 3 (S3) :")
+
+
+            st.table([{"Module": m, "Coeff.": c, "Heures/sem": h} for m, c, h in info["l2_s3"]])
+
+
+            st.markdown("📘 Modules L2 — Semestre 4 (S4) :")
+
+
+            st.table([{"Module": m, "Coeff.": c, "Heures/sem": h} for m, c, h in info["l2_s4"]])
+
+
+            st.markdown("📗 Modules L3 — Semestre 5 (S5) :")
+
+
+            st.table([{"Module": m, "Coeff.": c, "Heures/sem": h} for m, c, h in info["l3_s5"]])
+
+
+            st.markdown("📗 Modules L3 — Semestre 6 (S6) :")
+
+
+            st.table([{"Module": m, "Coeff.": c, "Heures/sem": h} for m, c, h in info["l3_s6"]])
+
+
+        with t3:
+
+
+            st.markdown("🏢 Entreprises d'accueil à Tizi-Ouzou :")
+
+
+            st.markdown(info["stages_tizi"])
+
+
+            st.markdown("🏛️ Clubs scientifiques UMMTO conseillés :")
+
+
+            st.markdown(info["clubs_ummto"])
+
+
+            st.info(f"💻 Logiciels à maîtriser : {info['logiciels']}")
+
+
+    st.write("")
+
+
+    c_acc, c_rec = st.columns(2)
+
+
+    with c_acc:
+
+
+            if st.button("🏠 Accueil", key="accueil_bottom", use_container_width=True):
 
 
                 reset_app()
@@ -2609,452 +3016,29 @@ if st.session_state.mode == "test":
                 st.rerun()
 
 
-        st.title("🏆 Votre Classement UMMTO (1 à 12)")
+    with c_rec:
 
 
-        st.caption("📊 Promotion L1 ST UMMTO : ~2 000 à 2 100 inscrits • ~1 600 à 1 700 admis vers les 12 spécialités L2.")
+        if st.button("🔄 Recommencer un nouveau test", use_container_width=True, key="btn_1074"):
 
 
-        mgs = []
+            st.session_state.answers = {}
 
 
-        if ans.get("s1_etat") != "Pas encore passé" and "mg1" in ans:
+            st.session_state.step = 1
 
 
-            mgs.append(ans["mg1"])
+            st.rerun()
 
 
-        if ans.get("s2_etat") != "Pas encore passé" and "mg2" in ans:
 
 
-            mgs.append(ans["mg2"])
 
 
-        moy_gen_annuelle = sum(mgs) / len(mgs) if mgs else None
 
+import json as _j
 
-        if moy_gen_annuelle is not None:
+for k, v in _j.loads('{"Électromécanique": {"l2_s3": [["Analyse 3", 3, "4h30"], ["Ondes et vibrations (OV)", 2, "4h30"], ["Électronique fondamentale 1 (ELN1)", 2, "4h30"], ["Électrotechnique fondamentale 1 (ETH1)", 2, "4h30"], ["Probabilités et statistiques (PST)", 2, "3h00"], ["Programmation Python", 2, "3h00"], ["État de l\'art génie électrique", 1, "1h30"], ["Énergie et environnement", 1, "1h30"]], "l2_s4": [["Résistance des matériaux (RDM)", 3, "3h00"], ["Méthodes numériques (MN)", 2, "4h30"], ["Logique combinatoire et séquentielle (LCS)", 2, "4h30"], ["Mesures électriques (MEE)", 2, "3h00"], ["Hydraulique et pneumatique (HP)", 2, "4h30"], ["Conversion de l\'énergie (SCE)", 2, "1h30"], ["Dessin technique (DT)", 1, "1h30"], ["Communication (TEC)", 1, "1h30"]], "l3_s5": [["Éléments de machines (EDM)", 3, "3h00"], ["Électrotechnique 2 (ETH2)", 3, "4h30"], ["Électronique 2 (ELN2)", 2, "4h30"], ["Maintenance (OMM)", 2, "3h00"], ["GMAO", 2, "3h00"], ["Transferts thermiques (TTH)", 2, "1h30"], ["Capteurs", 1, "1h30"], ["Développement durable (EDD)", 1, "1h30"], ["TP Métrologie & DAO", 1, "3h00"]], "l3_s6": [["Régulation et asservissement (RA)", 3, "3h00"], ["Dynamique des structures (DDS)", 2, "3h00"], ["Machines thermiques (TMTH)", 2, "3h00"], ["Moteur à combustion interne (MCI)", 2, "4h30"], ["Traitement du signal (TDS)", 2, "1h30"], ["Robotique industrielle (RI)", 1, "1h30"], ["Maintenance conditionnelle (OMPC)", 1, "1h30"], ["Fiabilité & Gestion (PPGE)", 2, "3h00"], ["Projet de fin de cycle (PFC)", 3, "Encadré"]], "masters": "**Master Maintenance Industrielle** (FGC - UMMTO)\\n**Master Mécatronique** (FGC - UMMTO)"}, "Génie Civil": {"l2_s3": [["Mathématiques 3 (MATH3)", 3, "4h30"], ["Ondes et vibrations (O&V)", 2, "4h30"], ["Mécanique des fluides (MDF)", 2, "3h00"], ["Mécanique rationnelle (MR)", 2, "3h00"], ["Probabilités et statistiques (PR-ST)", 2, "3h00"], ["TP Informatique 3 (INFO3)", 1, "1h30"], ["TP Dessin technique (DES-TEC)", 1, "1h30"], ["Technologie de base (TDB)", 1, "1h30"], ["Métrologie (METR)", 1, "1h30"], ["Anglais technique (ANG1)", 1, "1h30"]], "masters": "**Master Structure** (FGC - UMMTO)\\n**Master Géotechnique** (FGC - UMMTO)\\n**Master Construction Métallique** (FGC - UMMTO)\\n**Master Constructions Civiles et Industrielles (CCI)** (FGC - UMMTO)\\n**Master Constructions Hydrauliques et Aménagement (CHA)** (FGC - UMMTO)"}, "Génie Mécanique": {"l2_s4": [["Mathématiques 4 (MATHS 4)", 3, "4h30"], ["Résistance des matériaux (RDM)", 3, "4h30"], ["Thermodynamique 2 (Thermo2)", 2, "3h00"], ["Méthodes numériques (MN)", 2, "4h30"], ["Fabrication mécanique (FM)", 2, "3h00"], ["Électricité industrielle (ElecIndus)", 1, "1h30"], ["Dessin assisté par ordinateur (DAO)", 1, "1h30"], ["Science des matériaux (SDM)", 1, "1h30"], ["Communication (TEC)", 1, "1h30"]], "l3_s6": [["Construction mécanique (CM) / Turbomachines / Composites", 3, "4h30"], ["Transferts thermiques (TTH) / Rhéologie", 3, "4h30"], ["Moteurs à combustion interne (MCI) / Machines frigorifiques", 3, "4h30"], ["Dynamique des structures (DDS) / Matériaux", 2, "3h00"], ["Théorie des mécanismes (TMEC) / Énergies renouvelables", 2, "3h00"], ["Systèmes hydrauliques et pneumatiques (SHP)", 1, "1h30"], ["Entretien et maintenance des équipements (EME)", 1, "1h30"], ["Projet de fin de cycle (PFC — CM, Énergétique, Matériaux)", 3, "3h00"]], "masters": "**Master Construction Mécanique (CM)** (FGC - UMMTO)\\n**Master Énergétique (EN)** (FGC - UMMTO)\\n**Master Froid, Climatisation et Conditionnement d\'Air (FCC)** (FGC - UMMTO)\\n**Master Fabrication Mécanique et Productique (FMP)** (FGC - UMMTO)\\n**Master Génie des Matériaux (GDM)** (FGC - UMMTO)"}}').items():
 
-
-            st.info(f"📊 Votre moyenne générale retenue : {moy_gen_annuelle:.2f} / 20")
-
-
-        def calc_matiere(k1, k2):
-
-
-            vals = []
-
-
-            if ans.get("s1_etat") != "Pas encore passé" and k1 in ans:
-
-
-                vals.append(ans[k1])
-
-
-            if ans.get("s2_etat") != "Pas encore passé" and k2 in ans:
-
-
-                vals.append(ans[k2])
-
-
-            return sum(vals) / len(vals) if vals else 11.0
-
-
-        notes_moy = {
-
-
-        "Maths": calc_matiere("m1", "m2"),
-
-
-        "Physique": calc_matiere("p1", "p2"),
-
-
-        "Chimie": calc_matiere("c1", "c2"),
-
-
-        "Informatique": calc_matiere("i1", "i2"),
-
-
-        }
-
-
-        pref_lieu = ans.get("campus_pref", "🔄 La même chose (Peu importe Bastos ou Tamda)")
-
-
-        campus_souhaite = "Bastos" if pref_lieu == "📍 Bastos" else ("Tamda" if pref_lieu == "📍 Tamda" else None)
-
-
-        nb_raisons_campus = len(ans.get("campus_raisons", []))
-
-
-        raisons_campus_txt = ", ".join(ans.get("campus_raisons", []))
-
-
-        resultats = []
-
-
-        for nom, info in SPECIALITES_UMMTO.items():
-
-
-            m1, m2 = info["matieres"]
-
-
-        score = (notes_moy[m1] * 0.35) + (notes_moy[m2] * 0.25)
-
-
-        raisons = []
-
-
-        badge_chance = ""
-
-
-        if notes_moy[m1] >= 11:
-
-
-            raisons.append(f"Bonne moyenne en {m1} ({notes_moy[m1]:.1f}/20).")
-
-
-        if info["bac_favori"] == ans.get("bac"):
-
-
-            score += 4.5
-
-
-        raisons.append(f"Votre Bac ({ans.get('bac')}) vous donne un avantage.")
-
-
-        if ans.get("stage_fait") in info["stages_faits_compatibles"]:
-
-
-            score += 3.5
-
-
-        raisons.append("Continuité avec votre stage ou formation déjà effectués.")
-
-
-        if any(s in info["stages_compatibles"] for s in ans.get("stages_souhaites", [])):
-
-
-            score += 5.5
-
-
-        raisons.append("Correspond aux stages techniques souhaités.")
-
-
-        if any(d in info["domaines"] for d in ans.get("domaines", [])):
-
-
-            score += 5.0
-
-
-        raisons.append("Alignement avec vos domaines d'intérêt.")
-
-
-        mods_communs = [m for m in ans.get("modules_prefs", []) if m in info["modules_piliers"]]
-
-
-        if mods_communs:
-
-
-            score += 4.5 * len(mods_communs)
-
-
-        raisons.append(f"Intègre vos modules préférés : {', '.join(mods_communs)}.")
-
-
-        logs_communs = [l for l in ans.get("logiciels_prefs", []) if l in info["logiciels_list"]]
-
-
-        if logs_communs:
-
-
-            score += 3.0 * len(logs_communs)
-
-
-        raisons.append(f"Utilise vos logiciels préférés : {', '.join(logs_communs)}.")
-
-
-        if any(h in info["hobbies"] for h in ans.get("hobbies", [])):
-
-
-            score += 2.5
-
-
-        raisons.append("Correspond à vos hobbies et passions.")
-
-
-        if any(e in info["env"] for e in ans.get("env", [])):
-
-
-            score += 2.5
-
-
-        raisons.append("Adapté à votre environnement de travail idéal.")
-
-
-        if ans.get("est_resident") == "Oui (Je loge en résidence universitaire UMMTO)":
-
-
-            cite = ans.get("residence_ummto")
-
-
-            r_data = RESIDENCES_UMMTO[cite]
-
-
-            km = r_data["bastos_km"] if info["campus"] == "Bastos" else r_data["tamda_km"]
-
-
-            mins = r_data["bastos_min"] if info["campus"] == "Bastos" else r_data["tamda_min"]
-
-
-            if km <= 2.5:
-
-
-                score += 3.5
-
-
-                raisons.append(f"🏠 Proximité résidence ({cite}) : ~{km} km ({fmt_duree(mins)}) de {info['campus']}.")
-
-
-            else:
-
-
-                raisons.append(f"🚌 Trajet depuis {cite} : ~{km} km ({fmt_duree(mins)}) vers {info['campus']}.")
-
-
-        elif ans.get("est_resident") == "Non (Externe - chez mes parents / location)":
-
-
-            com = ans.get("commune_res")
-
-
-            t_bastos, t_tamda = COMMUNES_TIZI[com]
-
-
-            mins = t_bastos if info["campus"] == "Bastos" else t_tamda
-
-
-            if mins <= 40:
-
-
-                score += 3.0
-
-
-                raisons.append(f"🚌 Trajet rapide depuis {com} : {fmt_duree(mins)} vers {info['campus']}.")
-
-
-            elif mins >= 75:
-
-
-                raisons.append(f"⚠️ Trajet long depuis {com} : {fmt_duree(mins)} vers {info['campus']}.")
-
-
-            else:
-
-
-                raisons.append(f"🚌 Trajet depuis {com} : {fmt_duree(mins)} vers {info['campus']}.")
-
-
-        if campus_souhaite is not None:
-
-
-            if info["campus"] == campus_souhaite:
-
-
-                score += 4.0 + (0.75 * (nb_raisons_campus - 1))
-
-
-                raisons.append(f"Située à {campus_souhaite} ({raisons_campus_txt}).")
-
-
-            else:
-
-
-                raisons.append(f"⚠️ Note sur le lieu : vous avez préféré {campus_souhaite}, or cette filière est à {info['campus']}.")
-
-
-        seuil = info["seuil"]
-
-
-        if seuil is None:
-
-
-            score += 6.5
-
-
-            badge_chance = "🟢 Accès sans condition de classement (UMMTO)"
-
-
-            raisons.append("Ouverte sans classement minimal à l'UMMTO.")
-
-
-        elif moy_gen_annuelle is not None:
-
-
-            ecart = moy_gen_annuelle - seuil
-
-
-            if ecart >= 0.50:
-
-
-                score += 9.5
-
-
-                badge_chance = f"🟢 Très forte chance d'admission (Seuil estimé : {seuil:.2f}/20)"
-
-
-            elif ecart >= -0.25:
-
-
-                score += 4.5
-
-
-                badge_chance = f"🟡 Zone limite / Admission possible (Seuil estimé : {seuil:.2f}/20)"
-
-
-            else:
-
-
-                score -= 7.5
-
-
-                badge_chance = f"🔴 Moyenne insuffisante (Seuil estimé : {seuil:.2f}/20)"
-
-
-        else:
-
-
-            badge_chance = f"📌 Seuil d'accès estimé UMMTO : {seuil:.2f}/20"
-
-
-    pct = min(98, max(20, int((score / 52.0) * 100)))
-
-
-    resultats.append((nom, score, pct, badge_chance, raisons, info))
-
-
-    resultats.sort(key=lambda x: x, reverse=True)
-
-
-    for rang, (nom, _, pct, badge_chance, raisons, info) in enumerate(resultats, start=1):
-
-
-        medaille = "🥇" if rang == 1 else ("🥈" if rang == 2 else ("🥉" if rang == 3 else f"#{rang}"))
-
-
-        with st.container(border=True):
-
-
-            st.subheader(f"{medaille} {rang}. {nom} ({info['faculte']}) - {pct}%")
-
-
-            st.caption(f"{info['campus_detail']}  |  {badge_chance}")
-
-
-            t1, t2, t3 = st.tabs(["💡 Pourquoi ce choix ?", "📚 Modules L2/L3 & Masters", "🏭 Stages & Clubs UMMTO"])
-
-
-            with t1:
-
-
-                for r in raisons:
-
-
-                    st.markdown(f"✅ {r}" if not r.startswith("⚠️") else r)
-
-
-            with t2:
-
-
-                st.markdown("🎓 Choix de Master officiels à l'UMMTO :")
-
-
-                st.markdown(info["masters"])
-
-
-                st.markdown("📘 Modules L2 — Semestre 3 (S3) :")
-
-
-                st.table([{"Module": m, "Coeff.": c, "Heures/sem": h} for m, c, h in info["l2_s3"]])
-
-
-                st.markdown("📘 Modules L2 — Semestre 4 (S4) :")
-
-
-                st.table([{"Module": m, "Coeff.": c, "Heures/sem": h} for m, c, h in info["l2_s4"]])
-
-
-                st.markdown("📗 Modules L3 — Semestre 5 (S5) :")
-
-
-                st.table([{"Module": m, "Coeff.": c, "Heures/sem": h} for m, c, h in info["l3_s5"]])
-
-
-                st.markdown("📗 Modules L3 — Semestre 6 (S6) :")
-
-
-                st.table([{"Module": m, "Coeff.": c, "Heures/sem": h} for m, c, h in info["l3_s6"]])
-
-
-            with t3:
-
-
-                st.markdown("🏢 Entreprises d'accueil à Tizi-Ouzou :")
-
-
-                st.markdown(info["stages_tizi"])
-
-
-                st.markdown("🏛️ Clubs scientifiques UMMTO conseillés :")
-
-
-                st.markdown(info["clubs_ummto"])
-
-
-                st.info(f"💻 Logiciels à maîtriser : {info['logiciels']}")
-
-
-        st.write("")
-
-
-        c_acc, c_rec = st.columns(2)
-
-
-        with c_acc:
-
-
-                if st.button("🏠 Accueil", key="accueil_bottom", use_container_width=True):
-
-
-                    reset_app()
-
-
-                    st.rerun()
-
-
-        with c_rec:
-
-
-            if st.button("🔄 Recommencer un nouveau test", use_container_width=True):
-
-
-                st.session_state.answers = {}
-
-
-                st.session_state.step = 1
-
-
-                st.rerun()
-
-
-
-
-
-
-
-    import json as _j
-
-    for k, v in _j.loads('{"Électromécanique": {"l2_s3": [["Analyse 3", 3, "4h30"], ["Ondes et vibrations (OV)", 2, "4h30"], ["Électronique fondamentale 1 (ELN1)", 2, "4h30"], ["Électrotechnique fondamentale 1 (ETH1)", 2, "4h30"], ["Probabilités et statistiques (PST)", 2, "3h00"], ["Programmation Python", 2, "3h00"], ["État de l\'art génie électrique", 1, "1h30"], ["Énergie et environnement", 1, "1h30"]], "l2_s4": [["Résistance des matériaux (RDM)", 3, "3h00"], ["Méthodes numériques (MN)", 2, "4h30"], ["Logique combinatoire et séquentielle (LCS)", 2, "4h30"], ["Mesures électriques (MEE)", 2, "3h00"], ["Hydraulique et pneumatique (HP)", 2, "4h30"], ["Conversion de l\'énergie (SCE)", 2, "1h30"], ["Dessin technique (DT)", 1, "1h30"], ["Communication (TEC)", 1, "1h30"]], "l3_s5": [["Éléments de machines (EDM)", 3, "3h00"], ["Électrotechnique 2 (ETH2)", 3, "4h30"], ["Électronique 2 (ELN2)", 2, "4h30"], ["Maintenance (OMM)", 2, "3h00"], ["GMAO", 2, "3h00"], ["Transferts thermiques (TTH)", 2, "1h30"], ["Capteurs", 1, "1h30"], ["Développement durable (EDD)", 1, "1h30"], ["TP Métrologie & DAO", 1, "3h00"]], "l3_s6": [["Régulation et asservissement (RA)", 3, "3h00"], ["Dynamique des structures (DDS)", 2, "3h00"], ["Machines thermiques (TMTH)", 2, "3h00"], ["Moteur à combustion interne (MCI)", 2, "4h30"], ["Traitement du signal (TDS)", 2, "1h30"], ["Robotique industrielle (RI)", 1, "1h30"], ["Maintenance conditionnelle (OMPC)", 1, "1h30"], ["Fiabilité & Gestion (PPGE)", 2, "3h00"], ["Projet de fin de cycle (PFC)", 3, "Encadré"]], "masters": "**Master Maintenance Industrielle** (FGC - UMMTO)\\n**Master Mécatronique** (FGC - UMMTO)"}, "Génie Civil": {"l2_s3": [["Mathématiques 3 (MATH3)", 3, "4h30"], ["Ondes et vibrations (O&V)", 2, "4h30"], ["Mécanique des fluides (MDF)", 2, "3h00"], ["Mécanique rationnelle (MR)", 2, "3h00"], ["Probabilités et statistiques (PR-ST)", 2, "3h00"], ["TP Informatique 3 (INFO3)", 1, "1h30"], ["TP Dessin technique (DES-TEC)", 1, "1h30"], ["Technologie de base (TDB)", 1, "1h30"], ["Métrologie (METR)", 1, "1h30"], ["Anglais technique (ANG1)", 1, "1h30"]], "masters": "**Master Structure** (FGC - UMMTO)\\n**Master Géotechnique** (FGC - UMMTO)\\n**Master Construction Métallique** (FGC - UMMTO)\\n**Master Constructions Civiles et Industrielles (CCI)** (FGC - UMMTO)\\n**Master Constructions Hydrauliques et Aménagement (CHA)** (FGC - UMMTO)"}, "Génie Mécanique": {"l2_s4": [["Mathématiques 4 (MATHS 4)", 3, "4h30"], ["Résistance des matériaux (RDM)", 3, "4h30"], ["Thermodynamique 2 (Thermo2)", 2, "3h00"], ["Méthodes numériques (MN)", 2, "4h30"], ["Fabrication mécanique (FM)", 2, "3h00"], ["Électricité industrielle (ElecIndus)", 1, "1h30"], ["Dessin assisté par ordinateur (DAO)", 1, "1h30"], ["Science des matériaux (SDM)", 1, "1h30"], ["Communication (TEC)", 1, "1h30"]], "l3_s6": [["Construction mécanique (CM) / Turbomachines / Composites", 3, "4h30"], ["Transferts thermiques (TTH) / Rhéologie", 3, "4h30"], ["Moteurs à combustion interne (MCI) / Machines frigorifiques", 3, "4h30"], ["Dynamique des structures (DDS) / Matériaux", 2, "3h00"], ["Théorie des mécanismes (TMEC) / Énergies renouvelables", 2, "3h00"], ["Systèmes hydrauliques et pneumatiques (SHP)", 1, "1h30"], ["Entretien et maintenance des équipements (EME)", 1, "1h30"], ["Projet de fin de cycle (PFC — CM, Énergétique, Matériaux)", 3, "3h00"]], "masters": "**Master Construction Mécanique (CM)** (FGC - UMMTO)\\n**Master Énergétique (EN)** (FGC - UMMTO)\\n**Master Froid, Climatisation et Conditionnement d\'Air (FCC)** (FGC - UMMTO)\\n**Master Fabrication Mécanique et Productique (FMP)** (FGC - UMMTO)\\n**Master Génie des Matériaux (GDM)** (FGC - UMMTO)"}}').items():
-
-        if k in SPECIALITES_UMMTO: SPECIALITES_UMMTO[k].update(v)
+    if k in SPECIALITES_UMMTO: SPECIALITES_UMMTO[k].update(v)
 
