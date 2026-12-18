@@ -2297,7 +2297,7 @@ if st.session_state.mode == "test":
             cites = ["-- Choisissez votre résidence --"] + list(RESIDENCES_UMMTO.keys())
 
 
-        cur_cite = ans.get("residence_ummto", cites)
+        cur_cite = ans.get("residence_ummto", "")
 
 
         if cur_cite not in cites:
