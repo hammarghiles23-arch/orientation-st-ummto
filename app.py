@@ -1092,6 +1092,9 @@ LOGICIELS_OPTS = [
 ]
 
 
+def reset_app():
+    st.session_state.update({"mode": "accueil", "step": 1, "answers": {}})
+
 if "mode" not in st.session_state:
 
 
