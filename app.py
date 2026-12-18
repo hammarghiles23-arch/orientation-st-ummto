@@ -2300,6 +2300,7 @@ if st.session_state.mode == "test":
         cur_cite = ans.get("residence_ummto", "")
 
 
+        cites = ["Hasnaoua 1", "Hasnaoua 2", "Bastos", "Oued Aissi", "Tamda 1", "Tamda 2", "Tamda 3", "Tamda 4", "Tamda 5", "Tamda 6", "Boukhalfa", "Rehahlia", "Autre / Non précisé"]
         if cur_cite not in cites:
 
 
