@@ -1448,7 +1448,7 @@ if st.session_state.mode == "test":
     st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
 
 
-    choix = st.selectbox("Sélectionnez :", opts, index=opts.index(val))
+    choix = st.selectbox("Sélectionnez :", opts, index=opts.index(val) if val in opts else 0)
 
 
     col_p, col_s = st.columns(2)
@@ -1529,7 +1529,7 @@ if st.session_state.mode == "test":
         st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
 
 
-        choix = st.selectbox("Spécialité du Bac :", opts, index=opts.index(val))
+        choix = st.selectbox("Spécialité du Bac :", opts, index=opts.index(val) if val in opts else 0)
 
 
         col_p, col_s = st.columns(2)
@@ -1829,7 +1829,7 @@ if st.session_state.mode == "test":
         st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
 
 
-        choix = st.selectbox("Votre expérience :", opts, index=opts.index(val))
+        choix = st.selectbox("Votre expérience :", opts, index=opts.index(val) if val in opts else 0)
 
 
         col_p, col_s = st.columns(2)
