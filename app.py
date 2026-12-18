@@ -1409,6 +1409,7 @@ elif st.session_state.mode == "catalogue":
 
 
 if st.session_state.mode == "test":
+    TOTAL_STEPS = 12
     step = st.session_state.get("step", 1)
 if step <= TOTAL_STEPS:
 
