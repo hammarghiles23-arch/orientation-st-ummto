@@ -1436,7 +1436,7 @@ if st.session_state.mode == "test":
     st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
 
 
-    choix = st.selectbox("Sélectionnez :", opts, index=opts.index(val) if val in opts else 0)
+    choix = st.selectbox("Sélectionnez :", opts, index=opts.index(val) if val in opts else 0 if val in opts else 0)
 
 
     col_p, col_s = st.columns(2)
@@ -1517,7 +1517,7 @@ if st.session_state.mode == "test":
         st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
 
 
-        choix = st.selectbox("Spécialité du Bac :", opts, index=opts.index(val) if val in opts else 0)
+        choix = st.selectbox("Spécialité du Bac :", opts, index=opts.index(val) if val in opts else 0 if val in opts else 0)
 
 
         col_p, col_s = st.columns(2)
@@ -1613,7 +1613,7 @@ if st.session_state.mode == "test":
             st.markdown('📅 Semestre 1 - ✅ Rempli' if s1_etat != s_opts else '📅 Semestre 1 - ⚪ À remplir', unsafe_allow_html=True)
 
 
-        s1_choix = st.selectbox("Option Semestre 1 :", s_opts, index=s_opts.index(s1_etat))
+        s1_choix = st.selectbox("Option Semestre 1 :", s_opts, index=s_opts.index(s1_etat) if s1_etat in s_opts else 0)
 
 
         ans["s1_etat"] = s1_choix
@@ -1673,7 +1673,7 @@ if st.session_state.mode == "test":
             st.markdown('📅 Semestre 2 - ✅ Rempli' if s2_etat != s_opts else '📅 Semestre 2 - ⚪ À remplir', unsafe_allow_html=True)
 
 
-        s2_choix = st.selectbox("Option Semestre 2 :", s_opts, index=s_opts.index(s2_etat))
+        s2_choix = st.selectbox("Option Semestre 2 :", s_opts, index=s_opts.index(s2_etat) if s2_etat in s_opts else 0)
 
 
         ans["s2_etat"] = s2_choix
@@ -1817,7 +1817,7 @@ if st.session_state.mode == "test":
         st.markdown('✅ Rempli' if val != opts else '⚪ À remplir', unsafe_allow_html=True)
 
 
-        choix = st.selectbox("Votre expérience :", opts, index=opts.index(val) if val in opts else 0)
+        choix = st.selectbox("Votre expérience :", opts, index=opts.index(val) if val in opts else 0 if val in opts else 0)
 
 
         col_p, col_s = st.columns(2)
@@ -2282,7 +2282,7 @@ if st.session_state.mode == "test":
         st.markdown('✅ Rempli' if est_rempli else '⚪ À remplir', unsafe_allow_html=True)
 
 
-        res_choix = st.selectbox("Êtes-vous en résidence universitaire ?", res_opts, index=res_opts.index(res_val))
+        res_choix = st.selectbox("Êtes-vous en résidence universitaire ?", res_opts, index=res_opts.index(res_val) if res_val in res_opts else 0)
 
 
         ans["est_resident"] = res_choix
@@ -2303,7 +2303,7 @@ if st.session_state.mode == "test":
             cur_cite = cites
 
 
-            ans["residence_ummto"] = st.selectbox("Sélectionnez votre résidence universitaire UMMTO :", cites, index=cites.index(cur_cite))
+            ans["residence_ummto"] = st.selectbox("Sélectionnez votre résidence universitaire UMMTO :", cites, index=cites.index(cur_cite) if cur_cite in cites else 0)
 
 
             if ans["residence_ummto"] in RESIDENCES_UMMTO:
@@ -2330,7 +2330,7 @@ if st.session_state.mode == "test":
             cur_com = communes_list
 
 
-            ans["commune_res"] = st.selectbox("Sélectionnez votre commune de résidence :", communes_list, index=communes_list.index(cur_com))
+            ans["commune_res"] = st.selectbox("Sélectionnez votre commune de résidence :", communes_list, index=communes_list.index(cur_com) if cur_com in communes_list else 0)
 
 
         if ans["commune_res"] in COMMUNES_TIZI:
@@ -2402,7 +2402,7 @@ if st.session_state.mode == "test":
         st.markdown('✅ Rempli' if est_rempli else '⚪ À remplir', unsafe_allow_html=True)
 
 
-        lieu_choix = st.selectbox("Campus préféré :", lieu_opts, index=lieu_opts.index(lieu_val))
+        lieu_choix = st.selectbox("Campus préféré :", lieu_opts, index=lieu_opts.index(lieu_val) if lieu_val in lieu_opts else 0)
 
 
         if lieu_choix != ans.get("campus_pref"):
